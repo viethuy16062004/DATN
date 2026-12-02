@@ -18,6 +18,7 @@ public class LopHocPhanHoi {
     private String moTa;
     private String maLop;
     private String anhBia;
+    private Boolean choPhepMaLop;
     private NguoiDungPhanHoi giaoVien;
     private long soLuongSinhVien;
     private long soLuongBaiTap;
@@ -30,6 +31,7 @@ public class LopHocPhanHoi {
                 .moTa(lh.getMoTa())
                 .maLop(lh.getMaLop())
                 .anhBia(lh.getAnhBia())
+                .choPhepMaLop(lh.getChoPhepMaLop() != null ? lh.getChoPhepMaLop() : true)
                 .giaoVien(NguoiDungPhanHoi.tuThucThe(lh.getGiaoVien()))
                 .soLuongSinhVien(soLuongSinhVien)
                 .soLuongBaiTap(soLuongBaiTap)

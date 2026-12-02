@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { X, KeyRound, ArrowRight } from 'lucide-react';
 import { lopHocDichVu } from '../../dung_chung/dich_vu/lopHocDichVu';
+import { dungThongBaoToast } from '../../dung_chung/kho_luu_tru/NguCanhThongBaoToast';
 
 export const ModalThamGiaLop = ({ mo, onDong, onThanhCong }) => {
   const [maLop, setMaLop] = useState('');
   const [dangXuLy, setDangXuLy] = useState(false);
   const [loi, setLoi] = useState('');
+  const { thongBaoThanhCong } = dungThongBaoToast();
 
   if (!mo) return null;
 
@@ -22,6 +24,10 @@ export const ModalThamGiaLop = ({ mo, onDong, onThanhCong }) => {
     try {
       const res = await lopHocDichVu.thamGia(maLop.trim().toUpperCase());
       setMaLop('');
+      thongBaoThanhCong(
+        'Tham gia lớp học thành công!',
+        `Chào mừng bạn đến với lớp "${res?.tenLop || maLop.toUpperCase()}".`
+      );
       onThanhCong(res);
       onDong();
     } catch (err) {

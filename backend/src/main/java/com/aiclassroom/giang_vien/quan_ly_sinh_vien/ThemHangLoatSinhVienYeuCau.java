@@ -17,6 +17,8 @@ public class ThemHangLoatSinhVienYeuCau {
     @Valid
     private List<MucSinhVienNhap> danhSachSinhVien;
 
+    private Long lopHocId;
+
     @Getter
     @Setter
     @NoArgsConstructor

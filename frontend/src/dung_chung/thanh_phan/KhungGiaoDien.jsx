@@ -3,11 +3,11 @@ import { Outlet } from 'react-router-dom';
 import { ThanhDieuHuong } from './ThanhDieuHuong';
 import { ThanhBen } from './ThanhBen';
 import { ThanhDuongDan } from './ThanhDuongDan';
+import { ThanhDieuHuongDuoi } from './ThanhDieuHuongDuoi';
 import { ModalTaoLop } from '../../giang_vien/thanh_phan/ModalTaoLop';
 import { ModalThamGiaLop } from '../../sinh_vien/thanh_phan/ModalThamGiaLop';
 
 export const KhungGiaoDien = () => {
-  const [moSidebar, setMoSidebar] = useState(false);
   const [moModalTao, setMoModalTao] = useState(false);
   const [moModalThamGia, setMoModalThamGia] = useState(false);
 
@@ -17,25 +17,22 @@ export const KhungGiaoDien = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-800 flex flex-col antialiased">
+    <div className="min-h-screen bg-[#f8fafc] text-slate-800 flex flex-col antialiased overflow-x-hidden">
       {/* 1. Header Navigation Bar */}
       <ThanhDieuHuong
         onOpenModalTaoLop={() => setMoModalTao(true)}
         onOpenModalThamGia={() => setMoModalThamGia(true)}
-        onToggleSidebar={() => setMoSidebar(!moSidebar)}
       />
 
       <div className="flex flex-1 relative">
-        {/* 2. Left Sidebar */}
+        {/* 2. Left Sidebar (Desktop only) */}
         <ThanhBen 
-          mo={moSidebar} 
-          onDong={() => setMoSidebar(false)} 
           onOpenModalThamGia={() => setMoModalThamGia(true)}
         />
 
         {/* 3. Main Content Area with Breadcrumb */}
         <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
-          <main className="flex-1 w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+          <main className="flex-1 w-full max-w-7xl mx-auto p-3 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8">
             {/* Breadcrumbs (Notion-style navigation trail) */}
             <ThanhDuongDan />
 
@@ -59,6 +56,9 @@ export const KhungGiaoDien = () => {
         onDong={() => setMoModalThamGia(false)}
         onThanhCong={handleThanhCong}
       />
+
+      {/* 5. Mobile Bottom Navigation Bar */}
+      <ThanhDieuHuongDuoi />
     </div>
   );
 };

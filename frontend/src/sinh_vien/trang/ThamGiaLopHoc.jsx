@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { lopHocDichVu } from '../../dung_chung/dich_vu/lopHocDichVu';
 import { dungXacThuc } from '../../dung_chung/kho_luu_tru/NguCanhXacThuc';
+import { dungThongBaoToast } from '../../dung_chung/kho_luu_tru/NguCanhThongBaoToast';
 
 export const ThamGiaLopHoc = () => {
   const [searchParams] = useSearchParams();
@@ -28,6 +29,7 @@ export const ThamGiaLopHoc = () => {
   const [thanhCong, setThanhCong] = useState(false);
 
   const { nguoiDung, laGiaoVien, laAdmin } = dungXacThuc();
+  const { thongBaoThanhCong } = dungThongBaoToast();
   const navigate = useNavigate();
 
   const kiemTraMaLop = async (code) => {
@@ -66,9 +68,13 @@ export const ThamGiaLopHoc = () => {
     try {
       const res = await lopHocDichVu.thamGia(thongTinLop.maLop);
       setThanhCong(true);
+      thongBaoThanhCong(
+        'Tham gia lớp học thành công!',
+        `Chào mừng bạn đến với lớp "${thongTinLop.tenLop}".`
+      );
       setTimeout(() => {
         navigate(`/sinh-vien/lop/${res.id || thongTinLop.id}`);
-      }, 1500);
+      }, 1000);
     } catch (err) {
       setLoi(err.response?.data?.thongDiep || 'Không thể tham gia lớp học');
     } finally {
@@ -188,14 +194,14 @@ export const ThamGiaLopHoc = () => {
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
-            ) : !thongTinLop.thuocDanhSachQuanLy ? (
+            ) : thongTinLop.choPhepMaLop === false ? (
               <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
                 <div className="flex items-start gap-2.5">
                   <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                   <div className="text-xs text-amber-900 leading-relaxed">
-                    <p className="font-bold">Bạn chưa thuộc danh sách quản lý của giảng viên</p>
+                    <p className="font-bold text-amber-950">Lớp học này ở chế độ riêng tư (Chỉ giới hạn Email)</p>
                     <p className="mt-1">
-                      Giảng viên <strong className="text-amber-950">{thongTinLop.tenGiaoVien}</strong> chỉ cho phép các sinh viên nằm trong danh sách quản lý riêng tham gia. Vui lòng nhắn tin/email ({thongTinLop.emailGiaoVien}) để được giảng viên thêm vào danh sách.
+                      Giảng viên <strong className="text-amber-950">{thongTinLop.tenGiaoVien}</strong> đã tắt tính năng tham gia tự do qua mã lớp. Chỉ những sinh viên được giảng viên thêm trực tiếp bằng Email mới có quyền vào lớp học này. Vui lòng liên hệ giảng viên ({thongTinLop.emailGiaoVien}) để được thêm vào danh sách lớp!
                     </p>
                   </div>
                 </div>
@@ -204,7 +210,9 @@ export const ThamGiaLopHoc = () => {
               <div className="space-y-3">
                 <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center gap-2.5 text-xs text-emerald-800 font-bold">
                   <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Bạn đã được giảng viên phê duyệt trong danh sách quản lý sinh viên.</span>
+                  <span>
+                    Lớp học cho phép tham gia tự do qua Mã lớp.
+                  </span>
                 </div>
 
                 <button

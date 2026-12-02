@@ -1,6 +1,10 @@
 package com.aiclassroom.giang_vien.quan_ly_sinh_vien;
 
+import com.aiclassroom.dung_chung.bai_tap.BaiTapRepository;
 import com.aiclassroom.dung_chung.cau_hinh.TienIchNguoiDung;
+import com.aiclassroom.dung_chung.lop_hoc.LopHoc;
+import com.aiclassroom.dung_chung.lop_hoc.LopHocRepository;
+import com.aiclassroom.dung_chung.lop_hoc.ThanhVienLop;
 import com.aiclassroom.dung_chung.lop_hoc.ThanhVienLopRepository;
 import com.aiclassroom.dung_chung.ngoai_le.NgoaiLeKhongCoQuyen;
 import com.aiclassroom.dung_chung.ngoai_le.NgoaiLeKhongHopLe;
@@ -9,6 +13,10 @@ import com.aiclassroom.dung_chung.nguoi_dung.NguoiDung;
 import com.aiclassroom.dung_chung.nguoi_dung.NguoiDungPhanHoi;
 import com.aiclassroom.dung_chung.nguoi_dung.NguoiDungRepository;
 import com.aiclassroom.dung_chung.nguoi_dung.VaiTro;
+import com.aiclassroom.dung_chung.thong_bao.ThongBao;
+import com.aiclassroom.dung_chung.thong_bao.ThongBaoRepository;
+import com.aiclassroom.dung_chung.tien_do.TienDo;
+import com.aiclassroom.dung_chung.tien_do.TienDoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -24,6 +32,10 @@ public class DichVuSinhVienGiaoVien {
     private final SinhVienGiaoVienRepository sinhVienGiaoVienRepository;
     private final NguoiDungRepository nguoiDungRepository;
     private final ThanhVienLopRepository thanhVienLopRepository;
+    private final LopHocRepository lopHocRepository;
+    private final BaiTapRepository baiTapRepository;
+    private final TienDoRepository tienDoRepository;
+    private final ThongBaoRepository thongBaoRepository;
     private final TienIchNguoiDung tienIchNguoiDung;
     private final PasswordEncoder passwordEncoder;
 
@@ -78,6 +90,47 @@ public class DichVuSinhVienGiaoVien {
                 .build();
 
         svgv = sinhVienGiaoVienRepository.save(svgv);
+
+        // Neu co chon lop hoc, them truc tiep vao lop va gui thong bao vao lop
+        String tenGv = (gv.getHoTen() != null && !gv.getHoTen().isEmpty()) ? gv.getHoTen() : "Giang vien";
+        if (yeuCau.getLopHocId() != null) {
+            Optional<LopHoc> optLh = lopHocRepository.findById(yeuCau.getLopHocId());
+            if (optLh.isPresent()) {
+                LopHoc lh = optLh.get();
+                if (!thanhVienLopRepository.existsByLopHocAndSinhVien(lh, sv)) {
+                    thanhVienLopRepository.save(ThanhVienLop.builder().lopHoc(lh).sinhVien(sv).build());
+                    long tongBt = baiTapRepository.countByLopHoc(lh);
+                    tienDoRepository.save(TienDo.builder()
+                            .sinhVien(sv)
+                            .lopHoc(lh)
+                            .tongBaiTap((int) tongBt)
+                            .soBaiDaNop(0)
+                            .soBaiDaCham(0)
+                            .diemTrungBinh(0.0)
+                            .phanTramHoanThanh(0.0)
+                            .build());
+                }
+                thongBaoRepository.save(ThongBao.builder()
+                        .nguoiNhan(sv)
+                        .tieuDe("Loi moi vao lop: " + lh.getTenLop())
+                        .noiDung("Giang vien " + tenGv + " da them ban vao lop hoc \"" + lh.getTenLop() + "\" (Ma lop: " + lh.getMaLop() + "). Hay bam vao de vao lop ngay!")
+                        .loaiThongBao("MOI_VAO_LOP")
+                        .lienKet("/sinh-vien/lop/" + lh.getId())
+                        .daDoc(false)
+                        .build());
+            }
+        } else {
+            // Thong bao khi them vao danh sach quan ly chung
+            thongBaoRepository.save(ThongBao.builder()
+                    .nguoiNhan(sv)
+                    .tieuDe("Giang vien " + tenGv + " da them ban vao danh sach sinh vien")
+                    .noiDung("Ban da duoc cap quyen tham gia cac lop hoc cua giang vien " + tenGv + ". Hay vao muc Lop hoc de tham gia lop ngay!")
+                    .loaiThongBao("LOP_HOC")
+                    .lienKet("/sinh-vien/lop-hoc")
+                    .daDoc(false)
+                    .build());
+        }
+
         long soLop = thanhVienLopRepository.countBySinhVienAndLopHocGiaoVien(sv, gv);
         return SinhVienGiaoVienPhanHoi.tuThucThe(svgv, soLop);
     }
@@ -93,6 +146,17 @@ public class DichVuSinhVienGiaoVien {
         if (danhSach == null || danhSach.isEmpty()) {
             throw new NgoaiLeKhongHopLe("Danh sach sinh vien khong duoc de trong");
         }
+
+        LopHoc lh = null;
+        long tongBt = 0;
+        if (yeuCau.getLopHocId() != null) {
+            Optional<LopHoc> optLh = lopHocRepository.findById(yeuCau.getLopHocId());
+            if (optLh.isPresent()) {
+                lh = optLh.get();
+                tongBt = baiTapRepository.countByLopHoc(lh);
+            }
+        }
+        String tenGv = (gv.getHoTen() != null && !gv.getHoTen().isEmpty()) ? gv.getHoTen() : "Giang vien";
 
         int thanhCong = 0;
         int daTonTai = 0;
@@ -158,6 +222,39 @@ public class DichVuSinhVienGiaoVien {
                         .ghiChu(ghiChu)
                         .build();
                 sinhVienGiaoVienRepository.save(svgv);
+
+                // Neu co chon lop hoc, them truc tiep vao lop
+                if (lh != null) {
+                    if (!thanhVienLopRepository.existsByLopHocAndSinhVien(lh, sv)) {
+                        thanhVienLopRepository.save(ThanhVienLop.builder().lopHoc(lh).sinhVien(sv).build());
+                        tienDoRepository.save(TienDo.builder()
+                                .sinhVien(sv)
+                                .lopHoc(lh)
+                                .tongBaiTap((int) tongBt)
+                                .soBaiDaNop(0)
+                                .soBaiDaCham(0)
+                                .diemTrungBinh(0.0)
+                                .phanTramHoanThanh(0.0)
+                                .build());
+                    }
+                    thongBaoRepository.save(ThongBao.builder()
+                            .nguoiNhan(sv)
+                            .tieuDe("Loi moi vao lop: " + lh.getTenLop())
+                            .noiDung("Giang vien " + tenGv + " da them ban vao lop hoc \"" + lh.getTenLop() + "\" (Ma lop: " + lh.getMaLop() + "). Hay bam vao de vao lop ngay!")
+                            .loaiThongBao("MOI_VAO_LOP")
+                            .lienKet("/sinh-vien/lop/" + lh.getId())
+                            .daDoc(false)
+                            .build());
+                } else {
+                    thongBaoRepository.save(ThongBao.builder()
+                            .nguoiNhan(sv)
+                            .tieuDe("Giang vien " + tenGv + " da them ban vao danh sach sinh vien")
+                            .noiDung("Ban da duoc cap quyen tham gia cac lop hoc cua giang vien " + tenGv + ". Hay vao muc Lop hoc de tham gia lop ngay!")
+                            .loaiThongBao("LOP_HOC")
+                            .lienKet("/sinh-vien/lop-hoc")
+                            .daDoc(false)
+                            .build());
+                }
 
                 thanhCong++;
                 chiTietList.add(KetQuaThemHangLoatPhanHoi.ChiTietKetQua.builder()

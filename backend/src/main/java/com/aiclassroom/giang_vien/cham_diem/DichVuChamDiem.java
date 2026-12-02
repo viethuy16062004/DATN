@@ -52,6 +52,9 @@ public class DichVuChamDiem {
             cd = optCd.get();
             cd.setDiemSo(yeuCau.getDiemSo());
             cd.setNhanXet(yeuCau.getNhanXet());
+            cd.setChiTietTieuChi(yeuCau.getChiTietTieuChi());
+            cd.setDanhGiaNangLuc(yeuCau.getDanhGiaNangLuc());
+            cd.setKeHoachHocTap(yeuCau.getKeHoachHocTap());
             cd.setGiaoVien(nd);
         } else {
             cd = ChamDiem.builder()
@@ -59,6 +62,9 @@ public class DichVuChamDiem {
                     .giaoVien(nd)
                     .diemSo(yeuCau.getDiemSo())
                     .nhanXet(yeuCau.getNhanXet())
+                    .chiTietTieuChi(yeuCau.getChiTietTieuChi())
+                    .danhGiaNangLuc(yeuCau.getDanhGiaNangLuc())
+                    .keHoachHocTap(yeuCau.getKeHoachHocTap())
                     .build();
         }
 
@@ -72,10 +78,14 @@ public class DichVuChamDiem {
         capNhatTienDoHocTap(bn.getSinhVien(), lh);
 
         // Gui thong bao cho sinh vien
+        String tbNoiDung = "Giáo viên " + nd.getHoTen() + " đã chấm: " + yeuCau.getDiemSo() + "/" + bn.getBaiTap().getDiemToiDa() + " điểm.";
+        if (yeuCau.getKeHoachHocTap() != null && !yeuCau.getKeHoachHocTap().isBlank()) {
+            tbNoiDung += " Thầy/Cô đã gửi kèm Kế hoạch học tập cá nhân hóa để em cải thiện năng lực!";
+        }
         thongBaoRepository.save(ThongBao.builder()
                 .nguoiNhan(bn.getSinhVien())
-                .tieuDe("Bai tap da duoc cham diem: " + bn.getBaiTap().getTieuDe())
-                .noiDung("Giao vien " + nd.getHoTen() + " da cham: " + yeuCau.getDiemSo() + "/" + bn.getBaiTap().getDiemToiDa() + " diem")
+                .tieuDe("Bài tập đã được chấm điểm: " + bn.getBaiTap().getTieuDe())
+                .noiDung(tbNoiDung)
                 .loaiThongBao("BAI_TAP_DA_CHAM")
                 .lienKet("/sinh-vien/bai-tap/" + bn.getBaiTap().getId())
                 .build());
@@ -100,6 +110,9 @@ public class DichVuChamDiem {
 
         cd.setDiemSo(yeuCau.getDiemSo());
         cd.setNhanXet(yeuCau.getNhanXet());
+        cd.setChiTietTieuChi(yeuCau.getChiTietTieuChi());
+        cd.setDanhGiaNangLuc(yeuCau.getDanhGiaNangLuc());
+        cd.setKeHoachHocTap(yeuCau.getKeHoachHocTap());
         cd.setGiaoVien(nd);
         cd = chamDiemRepository.save(cd);
 

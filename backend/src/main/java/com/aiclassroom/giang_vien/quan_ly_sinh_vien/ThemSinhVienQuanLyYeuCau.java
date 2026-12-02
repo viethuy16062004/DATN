@@ -14,4 +14,6 @@ public class ThemSinhVienQuanLyYeuCau {
     private String email;
 
     private String ghiChu;
+
+    private Long lopHocId;
 }

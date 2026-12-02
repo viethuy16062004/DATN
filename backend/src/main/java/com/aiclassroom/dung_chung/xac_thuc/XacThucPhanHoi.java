@@ -20,4 +20,5 @@ public class XacThucPhanHoi {
     private VaiTro vaiTro;
     private String anhDaiDien;
     private String soDienThoai;
+    private String gioiTinh;
 }

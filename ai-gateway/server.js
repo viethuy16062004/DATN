@@ -14,13 +14,13 @@ app.use(express.json());
 
 // Initialize Google Generative AI
 let genAI = null;
-let model = null;
+const PRIMARY_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+const FALLBACK_MODELS = [PRIMARY_MODEL, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
 
 if (GEMINI_API_KEY) {
   try {
     genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
-    model = genAI.getGenerativeModel({ model: process.env.GEMINI_MODEL || 'gemini-2.5-flash' });
-    console.log('✅ Google Gemini API (gemini-2.5-flash) khoi tao thanh cong');
+    console.log(`✅ Google Gemini API khoi tao san sang voi uu tien model: ${PRIMARY_MODEL}`);
   } catch (err) {
     console.warn('⚠️ Loi khoi tao Gemini client:', err.message);
   }
@@ -28,20 +28,28 @@ if (GEMINI_API_KEY) {
   console.log('ℹ️ GEMINI_API_KEY chua duoc cau hinh trong .env. Su dung che do thong minh du phong.');
 }
 
-// Helper to call Gemini model
+// Helper to call Gemini model with automatic fallback
 async function callGemini(systemPrompt, userPrompt) {
-  if (!model) {
+  if (!genAI) {
     return null;
   }
-  try {
-    const fullPrompt = `${systemPrompt}\n\nNội dung cần xử lý:\n${userPrompt}\n\nHãy trả về kết quả dưới dạng Markdown tiếng Việt chuẩn mực, chi tiết và có tính sư phạm cao.`;
-    const result = await model.generateContent(fullPrompt);
-    const response = await result.response;
-    return response.text();
-  } catch (error) {
-    console.error('Gemini API Error:', error.message);
-    return null;
+  const fullPrompt = `${systemPrompt}\n\nNội dung cần xử lý:\n${userPrompt}\n\nHãy trả về kết quả dưới dạng Markdown tiếng Việt chuẩn mực, chi tiết và có tính sư phạm cao.`;
+
+  // Thử model chính (gemini-3.8-flash) trước, nếu lỗi chuyển model dự phòng
+  for (const modelName of FALLBACK_MODELS) {
+    try {
+      const activeModel = genAI.getGenerativeModel({ model: modelName });
+      const result = await activeModel.generateContent(fullPrompt);
+      const response = await result.response;
+      const text = response.text();
+      if (text) {
+        return text;
+      }
+    } catch (error) {
+      console.warn(`[Gemini ${modelName}] loi (${error.message}), dang thu model tiep theo...`);
+    }
   }
+  return null;
 }
 
 // 1. AI uu tien bai tap

@@ -13,12 +13,17 @@ import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.annotation.PostConstruct;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.MalformedURLException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.Set;
 import java.util.UUID;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 @Service
 @Slf4j
@@ -107,5 +112,125 @@ public class DichVuTepTin {
         if (tenTepLower.endsWith(".txt")) return MediaType.TEXT_PLAIN;
         if (tenTepLower.endsWith(".json")) return MediaType.APPLICATION_JSON;
         return MediaType.APPLICATION_OCTET_STREAM;
+    }
+
+    public String docNoiDungTextTuDuongDan(String duongDanTep) {
+        if (duongDanTep == null || duongDanTep.isBlank()) {
+            return "";
+        }
+        try {
+            String tenTep = duongDanTep.trim();
+            if (tenTep.contains("/api/tep-tin/xem/")) {
+                tenTep = tenTep.substring(tenTep.lastIndexOf("/api/tep-tin/xem/") + 17);
+            } else if (tenTep.contains("/")) {
+                tenTep = tenTep.substring(tenTep.lastIndexOf("/") + 1);
+            }
+            if (tenTep.contains("?")) {
+                tenTep = tenTep.substring(0, tenTep.indexOf("?"));
+            }
+
+            Path duongDanTepThucTe = this.duongDanLuuTru.resolve(tenTep).normalize();
+            if (!Files.exists(duongDanTepThucTe) || !Files.isReadable(duongDanTepThucTe)) {
+                return "";
+            }
+
+            String tenLower = tenTep.toLowerCase();
+
+            // 1. Tệp Word DOCX (Định dạng nén XML, trích xuất text từ word/document.xml)
+            if (tenLower.endsWith(".docx")) {
+                return trichXuatTextTuDocx(duongDanTepThucTe);
+            }
+
+            // 2. Tệp Excel XLSX (Định dạng nén XML, trích xuất text từ sharedStrings hoặc worksheets)
+            if (tenLower.endsWith(".xlsx")) {
+                return trichXuatTextTuXlsx(duongDanTepThucTe);
+            }
+
+            // 3. Tệp nén ZIP (Trích xuất các tệp mã nguồn và văn bản bên trong)
+            if (tenLower.endsWith(".zip")) {
+                return trichXuatTextTuZip(duongDanTepThucTe);
+            }
+
+            // 4. Các tệp mã nguồn và văn bản thuần
+            try {
+                return Files.readString(duongDanTepThucTe, StandardCharsets.UTF_8);
+            } catch (Exception ex) {
+                return Files.readString(duongDanTepThucTe, StandardCharsets.ISO_8859_1);
+            }
+        } catch (Exception e) {
+            log.warn("Không thể đọc text từ tệp {}: {}", duongDanTep, e.getMessage());
+        }
+        return "";
+    }
+
+    private String trichXuatTextTuDocx(Path path) {
+        StringBuilder sb = new StringBuilder();
+        try (InputStream is = Files.newInputStream(path);
+             ZipInputStream zis = new ZipInputStream(is)) {
+            ZipEntry entry;
+            while ((entry = zis.getNextEntry()) != null) {
+                if ("word/document.xml".equalsIgnoreCase(entry.getName())) {
+                    String xml = new String(zis.readAllBytes(), StandardCharsets.UTF_8);
+                    xml = xml.replaceAll("</w:p>", "\n");
+                    String text = xml.replaceAll("<[^>]+>", " ");
+                    text = text.replaceAll("[ \\t]+", " ").trim();
+                    sb.append(text);
+                    break;
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Lỗi đọc văn bản docx: {}", e.getMessage());
+        }
+        return sb.toString();
+    }
+
+    private String trichXuatTextTuXlsx(Path path) {
+        StringBuilder sb = new StringBuilder();
+        try (InputStream is = Files.newInputStream(path);
+             ZipInputStream zis = new ZipInputStream(is)) {
+            ZipEntry entry;
+            while ((entry = zis.getNextEntry()) != null) {
+                if (entry.getName().startsWith("xl/") && entry.getName().endsWith(".xml")) {
+                    String xml = new String(zis.readAllBytes(), StandardCharsets.UTF_8);
+                    xml = xml.replaceAll("</row>", "\n");
+                    String text = xml.replaceAll("<[^>]+>", " ");
+                    text = text.replaceAll("[ \\t]+", " ").trim();
+                    if (!text.isBlank()) {
+                        sb.append(text).append("\n");
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Lỗi đọc bảng tính xlsx: {}", e.getMessage());
+        }
+        return sb.toString();
+    }
+
+    private String trichXuatTextTuZip(Path path) {
+        StringBuilder sb = new StringBuilder();
+        Set<String> duoiCode = Set.of(
+                ".java", ".py", ".js", ".jsx", ".ts", ".tsx", ".c", ".cpp", ".h", 
+                ".html", ".css", ".sql", ".txt", ".json", ".md", ".php", ".cs"
+        );
+        try (InputStream is = Files.newInputStream(path);
+             ZipInputStream zis = new ZipInputStream(is)) {
+            ZipEntry entry;
+            int count = 0;
+            while ((entry = zis.getNextEntry()) != null && count < 20) {
+                String name = entry.getName().toLowerCase();
+                boolean isCode = duoiCode.stream().anyMatch(name::endsWith);
+                if (isCode && !name.contains("__macosx") && !name.contains("node_modules")) {
+                    byte[] bytes = zis.readAllBytes();
+                    String code = new String(bytes, StandardCharsets.UTF_8);
+                    sb.append("=== File: ").append(entry.getName()).append(" ===\n");
+                    sb.append(code.length() > 3000 ? code.substring(0, 3000) + "\n...[cắt bớt]..." : code);
+                    sb.append("\n\n");
+                    count++;
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Lỗi đọc tệp nén zip: {}", e.getMessage());
+        }
+        return sb.toString();
     }
 }

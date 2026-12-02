@@ -228,7 +228,7 @@ export const DanhSachBaiTapSinhVien = () => {
             <select
               value={boLocLopHoc}
               onChange={(e) => setBoLocLopHoc(e.target.value)}
-              className="px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-blue-500 outline-none transition"
+              className="flex-1 md:flex-initial min-w-0 px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-blue-500 outline-none transition"
             >
               <option value="tat_ca">Tất cả môn học</option>
               {danhSachLop.map((l) => (
@@ -286,41 +286,43 @@ export const DanhSachBaiTapSinhVien = () => {
           {baiTapLoc.map((bt) => (
             <div
               key={bt.id}
-              className="rounded-2xl bg-white border border-slate-200/80 p-4.5 shadow-2xs hover:shadow-xs hover:border-blue-300 transition duration-150 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              className="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs hover:shadow-xs hover:border-blue-300 transition duration-150 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4"
             >
-              <div className="flex items-start gap-3.5">
-                <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${bt.iconBg}`}>
+              <div className="flex items-start gap-3">
+                <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 ${bt.iconBg}`}>
                   <FileText className="w-5 h-5" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h4 className="text-sm font-black text-slate-900 hover:text-blue-600 transition">
                     {bt.tieuDe}
                   </h4>
                   <p className="text-xs text-slate-500 font-semibold mt-0.5 flex items-center gap-1.5">
-                    <BookOpen className="w-3.5 h-3.5 text-blue-500" />
-                    <span>{bt.monHoc}</span>
+                    <BookOpen className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                    <span className="truncate">{bt.monHoc}</span>
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3.5 self-end sm:self-center shrink-0 flex-wrap">
-                <div className={`px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 ${bt.timeBg}`}>
-                  <Clock className="w-3.5 h-3.5" />
-                  <span>{bt.conLai}</span>
-                  <span className="text-[11px] opacity-75 hidden md:inline">• {bt.hanNopText}</span>
+              <div className="w-full sm:w-auto flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 shrink-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <div className={`px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold flex items-center gap-1.5 ${bt.timeBg}`}>
+                    <Clock className="w-3.5 h-3.5 shrink-0" />
+                    <span>{bt.conLai}</span>
+                    <span className="text-[11px] opacity-75 hidden md:inline">• {bt.hanNopText}</span>
+                  </div>
+
+                  <span className="text-[11px] sm:text-xs font-extrabold text-slate-700 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
+                    {bt.diemToiDa} điểm
+                  </span>
+
+                  <span className={`px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold border ${bt.trangThaiClass}`}>
+                    {bt.trangThaiText}
+                  </span>
                 </div>
-
-                <span className="text-xs font-extrabold text-slate-700 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
-                  {bt.diemToiDa} điểm
-                </span>
-
-                <span className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${bt.trangThaiClass}`}>
-                  {bt.trangThaiText}
-                </span>
 
                 <Link
                   to={`/sinh-vien/bai-tap/${bt.id}`}
-                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-sm shadow-blue-500/20 active:scale-95"
+                  className="w-full sm:w-auto justify-center px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-sm shadow-blue-500/20 active:scale-95"
                 >
                   <span>Làm bài & Định hướng AI</span>
                   <ArrowRight className="w-3.5 h-3.5" />

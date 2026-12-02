@@ -35,6 +35,15 @@ public class ChamDiem {
     @Column(columnDefinition = "TEXT")
     private String nhanXet;
 
+    @Column(columnDefinition = "TEXT")
+    private String chiTietTieuChi;
+
+    @Column(columnDefinition = "TEXT")
+    private String danhGiaNangLuc;
+
+    @Column(columnDefinition = "LONGTEXT")
+    private String keHoachHocTap;
+
     @CreationTimestamp
     private LocalDateTime ngayCham;
 }

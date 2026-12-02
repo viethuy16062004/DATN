@@ -56,9 +56,22 @@ public class DieuKhienLopHoc {
         return ResponseEntity.ok(dichVuLopHoc.layDanhSachThanhVien(id));
     }
 
+    @PostMapping("/{id}/them-sinh-vien")
+    public ResponseEntity<KetQuaThemSinhVienVaoLopPhanHoi> themSinhVienVaoLop(
+            @PathVariable Long id,
+            @RequestBody ThemSinhVienVaoLopYeuCau yeuCau) {
+        return ResponseEntity.ok(dichVuLopHoc.themSinhVienVaoLop(id, yeuCau));
+    }
+
     @DeleteMapping("/{id}/thanh-vien/{sinhVienId}")
     public ResponseEntity<Void> xoaThanhVien(@PathVariable Long id, @PathVariable Long sinhVienId) {
         dichVuLopHoc.xoaThanhVien(id, sinhVienId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/{id}/roi-lop")
+    public ResponseEntity<Void> roiLopHoc(@PathVariable Long id) {
+        dichVuLopHoc.roiLopHoc(id);
         return ResponseEntity.noContent().build();
     }
 }

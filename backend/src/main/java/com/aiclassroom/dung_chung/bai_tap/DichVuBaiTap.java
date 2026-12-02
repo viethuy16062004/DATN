@@ -10,6 +10,7 @@ import com.aiclassroom.dung_chung.lop_hoc.LopHocRepository;
 import com.aiclassroom.dung_chung.lop_hoc.ThanhVienLop;
 import com.aiclassroom.dung_chung.lop_hoc.ThanhVienLopRepository;
 import com.aiclassroom.dung_chung.ngoai_le.NgoaiLeKhongCoQuyen;
+import com.aiclassroom.dung_chung.ngoai_le.NgoaiLeKhongHopLe;
 import com.aiclassroom.dung_chung.ngoai_le.NgoaiLeKhongTimThay;
 import com.aiclassroom.dung_chung.nguoi_dung.NguoiDung;
 import com.aiclassroom.dung_chung.nguoi_dung.VaiTro;
@@ -83,49 +84,77 @@ public class DichVuBaiTap {
 
     @Transactional
     public BaiTapPhanHoi taoBaiTap(TaoBaiTapYeuCau yeuCau) {
+        List<BaiTapPhanHoi> ds = taoBaiTapChoNhieuLop(yeuCau);
+        return ds.get(0);
+    }
+
+    @Transactional
+    public List<BaiTapPhanHoi> taoBaiTapChoNhieuLop(TaoBaiTapYeuCau yeuCau) {
         NguoiDung nd = tienIchNguoiDung.layNguoiDungHienTai();
-        LopHoc lh = lopHocRepository.findById(yeuCau.getLopHocId())
-                .orElseThrow(() -> new NgoaiLeKhongTimThay("Khong tim thay lop hoc"));
-
-        if (nd.getVaiTro() != VaiTro.ADMIN && !lh.getGiaoVien().getId().equals(nd.getId())) {
-            throw new NgoaiLeKhongCoQuyen("Ban khong co quyen tao bai tap trong lop nay");
-        }
-
-        BaiTap bt = BaiTap.builder()
-                .lopHoc(lh)
-                .tieuDe(yeuCau.getTieuDe())
-                .noiDung(yeuCau.getNoiDung())
-                .hanNop(yeuCau.getHanNop())
-                .diemToiDa(yeuCau.getDiemToiDa())
-                .tepDinhKem(yeuCau.getTepDinhKem())
-                .build();
-
-        bt = baiTapRepository.save(bt);
-
-        // Cap nhat tien do tong bai tap cho tat ca sinh vien trong lop
-        List<ThanhVienLop> thanhVienList = thanhVienLopRepository.findByLopHoc(lh);
-        long tongBt = baiTapRepository.countByLopHoc(lh);
-
-        for (ThanhVienLop tv : thanhVienList) {
-            Optional<TienDo> optTd = tienDoRepository.findBySinhVienAndLopHoc(tv.getSinhVien(), lh);
-            TienDo td = optTd.orElseGet(() -> TienDo.builder().sinhVien(tv.getSinhVien()).lopHoc(lh).build());
-            td.setTongBaiTap((int) tongBt);
-            if (tongBt > 0) {
-                td.setPhanTramHoanThanh((td.getSoBaiDaNop() * 100.0) / tongBt);
+        List<Long> targetLopIds = new ArrayList<>();
+        if (yeuCau.getDanhSachLopHocId() != null && !yeuCau.getDanhSachLopHocId().isEmpty()) {
+            for (Long lid : yeuCau.getDanhSachLopHocId()) {
+                if (lid != null && !targetLopIds.contains(lid)) {
+                    targetLopIds.add(lid);
+                }
             }
-            tienDoRepository.save(td);
-
-            // Tao thong bao cho sinh vien
-            thongBaoRepository.save(ThongBao.builder()
-                    .nguoiNhan(tv.getSinhVien())
-                    .tieuDe("Bai tap moi: " + bt.getTieuDe())
-                    .noiDung("Lop " + lh.getTenLop() + " co bai tap moi. Han nop: " + bt.getHanNop())
-                    .loaiThongBao("BAI_TAP_MOI")
-                    .lienKet("/sinh-vien/bai-tap/" + bt.getId())
-                    .build());
+        }
+        if (targetLopIds.isEmpty() && yeuCau.getLopHocId() != null) {
+            targetLopIds.add(yeuCau.getLopHocId());
         }
 
-        return lamGiauThongTinBaiTap(bt, nd);
+        if (targetLopIds.isEmpty()) {
+            throw new NgoaiLeKhongHopLe("Vui long chon it nhat mot lop hoc de giao bai tap");
+        }
+
+        List<BaiTapPhanHoi> ketQua = new ArrayList<>();
+
+        for (Long lopId : targetLopIds) {
+            LopHoc lh = lopHocRepository.findById(lopId)
+                    .orElseThrow(() -> new NgoaiLeKhongTimThay("Khong tim thay lop hoc voi ID: " + lopId));
+
+            if (nd.getVaiTro() != VaiTro.ADMIN && !lh.getGiaoVien().getId().equals(nd.getId())) {
+                throw new NgoaiLeKhongCoQuyen("Ban khong co quyen tao bai tap trong lop " + lh.getTenLop());
+            }
+
+            BaiTap bt = BaiTap.builder()
+                    .lopHoc(lh)
+                    .tieuDe(yeuCau.getTieuDe())
+                    .noiDung(yeuCau.getNoiDung())
+                    .hanNop(yeuCau.getHanNop())
+                    .diemToiDa(yeuCau.getDiemToiDa())
+                    .tepDinhKem(yeuCau.getTepDinhKem())
+                    .build();
+
+            bt = baiTapRepository.save(bt);
+
+            // Cap nhat tien do tong bai tap cho tat ca sinh vien trong lop
+            List<ThanhVienLop> thanhVienList = thanhVienLopRepository.findByLopHoc(lh);
+            long tongBt = baiTapRepository.countByLopHoc(lh);
+
+            for (ThanhVienLop tv : thanhVienList) {
+                Optional<TienDo> optTd = tienDoRepository.findBySinhVienAndLopHoc(tv.getSinhVien(), lh);
+                TienDo td = optTd.orElseGet(() -> TienDo.builder().sinhVien(tv.getSinhVien()).lopHoc(lh).build());
+                td.setTongBaiTap((int) tongBt);
+                if (tongBt > 0) {
+                    td.setPhanTramHoanThanh((td.getSoBaiDaNop() * 100.0) / tongBt);
+                }
+                tienDoRepository.save(td);
+
+                // Tao thong bao cho sinh vien
+                thongBaoRepository.save(ThongBao.builder()
+                        .nguoiNhan(tv.getSinhVien())
+                        .tieuDe("Bai tap moi: " + bt.getTieuDe())
+                        .noiDung("Lop " + lh.getTenLop() + " co bai tap moi. Han nop: " + bt.getHanNop())
+                        .loaiThongBao("BAI_TAP_MOI")
+                        .lienKet("/sinh-vien/bai-tap/" + bt.getId())
+                        .build());
+            }
+
+            ketQua.add(lamGiauThongTinBaiTap(bt, nd));
+        }
+
+        return ketQua;
     }
 
     @Transactional

@@ -69,6 +69,7 @@ public class DichVuXacThuc {
                 .vaiTro(nguoiDung.getVaiTro())
                 .anhDaiDien(nguoiDung.getAnhDaiDien())
                 .soDienThoai(nguoiDung.getSoDienThoai())
+                .gioiTinh(nguoiDung.getGioiTinh())
                 .build();
     }
 
@@ -95,6 +96,7 @@ public class DichVuXacThuc {
                 .vaiTro(nguoiDung.getVaiTro())
                 .anhDaiDien(nguoiDung.getAnhDaiDien())
                 .soDienThoai(nguoiDung.getSoDienThoai())
+                .gioiTinh(nguoiDung.getGioiTinh())
                 .build();
     }
 }

@@ -28,6 +28,9 @@ public class BaiNopPhanHoi {
     private Double diemSo;
     private Double diemToiDa;
     private String nhanXet;
+    private String chiTietTieuChi;
+    private String danhGiaNangLuc;
+    private String keHoachHocTap;
     private LocalDateTime ngayCham;
 
     public static BaiNopPhanHoi tuThucThe(BaiNop bn) {

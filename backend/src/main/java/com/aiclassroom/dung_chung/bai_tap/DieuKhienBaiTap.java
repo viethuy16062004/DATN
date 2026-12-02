@@ -30,6 +30,11 @@ public class DieuKhienBaiTap {
         return new ResponseEntity<>(dichVuBaiTap.taoBaiTap(yeuCau), HttpStatus.CREATED);
     }
 
+    @PostMapping("/nhieu-lop")
+    public ResponseEntity<List<BaiTapPhanHoi>> taoBaiTapChoNhieuLop(@Valid @RequestBody TaoBaiTapYeuCau yeuCau) {
+        return new ResponseEntity<>(dichVuBaiTap.taoBaiTapChoNhieuLop(yeuCau), HttpStatus.CREATED);
+    }
+
     @PutMapping("/{id}")
     public ResponseEntity<BaiTapPhanHoi> capNhatBaiTap(@PathVariable Long id, @Valid @RequestBody CapNhatBaiTapYeuCau yeuCau) {
         return ResponseEntity.ok(dichVuBaiTap.capNhatBaiTap(id, yeuCau));

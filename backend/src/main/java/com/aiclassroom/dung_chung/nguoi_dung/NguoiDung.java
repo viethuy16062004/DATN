@@ -40,6 +40,9 @@ public class NguoiDung {
     @Column(length = 20)
     private String soDienThoai;
 
+    @Column(length = 20)
+    private String gioiTinh; // NAM, NU, KHAC
+
     @CreationTimestamp
     @Column(updatable = false)
     private LocalDateTime ngayTao;

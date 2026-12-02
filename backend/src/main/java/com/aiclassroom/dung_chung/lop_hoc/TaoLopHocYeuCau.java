@@ -15,4 +15,6 @@ public class TaoLopHocYeuCau {
     private String tenLop;
     private String moTa;
     private String anhBia;
+    @Builder.Default
+    private Boolean choPhepMaLop = true;
 }

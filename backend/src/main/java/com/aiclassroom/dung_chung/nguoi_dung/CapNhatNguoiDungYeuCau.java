@@ -14,5 +14,7 @@ public class CapNhatNguoiDungYeuCau {
     @NotBlank(message = "Ho ten khong duoc de trong")
     private String hoTen;
     private String soDienThoai;
+    private String gioiTinh;
     private String anhDaiDien;
+    private String matKhauMoi;
 }

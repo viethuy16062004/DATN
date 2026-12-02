@@ -19,4 +19,5 @@ public class LopHocMoiPhanHoi {
     private long soBaiTap;
     private boolean daThamGia;
     private boolean thuocDanhSachQuanLy;
+    private Boolean choPhepMaLop;
 }

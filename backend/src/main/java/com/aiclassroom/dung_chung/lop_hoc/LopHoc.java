@@ -32,6 +32,10 @@ public class LopHoc {
     @Column(length = 255)
     private String anhBia;
 
+    @Column(name = "cho_phep_ma_lop")
+    @Builder.Default
+    private Boolean choPhepMaLop = true;
+
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "giao_vien_id", nullable = false)
     private NguoiDung giaoVien;

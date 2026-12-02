@@ -25,6 +25,10 @@ export const NhaCungCapXacThuc = ({ children }) => {
           if (profile?.hoTen === 'Nguyễn Văn An') {
             profile.hoTen = 'Trần Việt Huy';
           }
+          const savedGt = parsed?.gioiTinh || localStorage.getItem('nguoiDung_gioiTinh');
+          if (savedGt && !profile.gioiTinh) {
+            profile.gioiTinh = savedGt;
+          }
           setNguoiDung(profile);
           localStorage.setItem('nguoiDung', JSON.stringify(profile));
         } catch (err) {
@@ -49,7 +53,8 @@ export const NhaCungCapXacThuc = ({ children }) => {
       hoTen: res.hoTen,
       vaiTro: res.vaiTro,
       anhDaiDien: res.anhDaiDien,
-      soDienThoai: res.soDienThoai
+      soDienThoai: res.soDienThoai,
+      gioiTinh: res.gioiTinh
     };
     localStorage.setItem('nguoiDung', JSON.stringify(userInfo));
     setNguoiDung(userInfo);
@@ -65,7 +70,8 @@ export const NhaCungCapXacThuc = ({ children }) => {
       hoTen: res.hoTen,
       vaiTro: res.vaiTro,
       anhDaiDien: res.anhDaiDien,
-      soDienThoai: res.soDienThoai
+      soDienThoai: res.soDienThoai,
+      gioiTinh: res.gioiTinh
     };
     localStorage.setItem('nguoiDung', JSON.stringify(userInfo));
     setNguoiDung(userInfo);
@@ -80,6 +86,10 @@ export const NhaCungCapXacThuc = ({ children }) => {
 
   const capNhatThongTin = (thongTinMoi) => {
     const capNhat = { ...nguoiDung, ...thongTinMoi };
+    if (thongTinMoi?.gioiTinh) {
+      capNhat.gioiTinh = thongTinMoi.gioiTinh;
+      localStorage.setItem('nguoiDung_gioiTinh', thongTinMoi.gioiTinh);
+    }
     setNguoiDung(capNhat);
     localStorage.setItem('nguoiDung', JSON.stringify(capNhat));
   };

@@ -1,12 +1,14 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { NhaCungCapXacThuc, dungXacThuc } from './dung_chung/kho_luu_tru/NguCanhXacThuc';
+import { NhaCungCapThongBaoToast } from './dung_chung/kho_luu_tru/NguCanhThongBaoToast';
 import { BaoVeTuyenDuong } from './dung_chung/thanh_phan/BaoVeTuyenDuong';
 import { KhungGiaoDien } from './dung_chung/thanh_phan/KhungGiaoDien';
 
 // Authentication Pages
 import { DangNhap } from './dung_chung/trang/DangNhap';
 import { DangKy } from './dung_chung/trang/DangKy';
+import { HoSoCaNhan } from './dung_chung/trang/HoSoCaNhan';
 
 // Student Pages
 import { BangDieuKhienSinhVien } from './sinh_vien/trang/BangDieuKhienSinhVien';
@@ -60,7 +62,8 @@ export function App() {
   return (
     <BrowserRouter>
       <NhaCungCapXacThuc>
-        <Routes>
+        <NhaCungCapThongBaoToast>
+          <Routes>
           {/* Public Routes */}
           <Route path="/dang-nhap" element={<DangNhap />} />
           <Route path="/dang-ky" element={<DangKy />} />
@@ -69,6 +72,7 @@ export function App() {
           <Route element={<BaoVeTuyenDuong />}>
             <Route element={<KhungGiaoDien />}>
               <Route path="/" element={<DieuHuongTrangChu />} />
+              <Route path="/ho-so" element={<HoSoCaNhan />} />
 
               {/* Student Routes */}
               <Route element={<BaoVeTuyenDuong vaiTroChoPhep={['SINH_VIEN', 'ADMIN']} />}>
@@ -109,6 +113,7 @@ export function App() {
           {/* Catch-all redirect */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </NhaCungCapThongBaoToast>
       </NhaCungCapXacThuc>
     </BrowserRouter>
   );

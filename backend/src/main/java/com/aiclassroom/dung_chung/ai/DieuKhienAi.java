@@ -63,6 +63,11 @@ public class DieuKhienAi {
         return ResponseEntity.ok(dichVuAi.goiYChamDiem(yeuCau));
     }
 
+    @PostMapping("/lap-ke-hoach-tu-nhan-xet")
+    public ResponseEntity<java.util.Map<String, Object>> lapKeHoachTuNhanXet(@Valid @RequestBody AiLapKeHoachTuNhanXetYeuCau yeuCau) {
+        return ResponseEntity.ok(dichVuAi.lapKeHoachTuNhanXet(yeuCau));
+    }
+
     @GetMapping("/lich-su")
     public ResponseEntity<List<LichSuAiPhanHoi>> layLichSuAi() {
         return ResponseEntity.ok(dichVuAi.layLichSuAi());

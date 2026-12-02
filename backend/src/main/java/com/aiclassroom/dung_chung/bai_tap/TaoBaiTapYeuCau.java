@@ -17,8 +17,9 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class TaoBaiTapYeuCau {
 
-    @NotNull(message = "Lop hoc ID khong duoc de trong")
     private Long lopHocId;
+
+    private java.util.List<Long> danhSachLopHocId;
 
     @NotBlank(message = "Tieu de khong duoc de trong")
     private String tieuDe;

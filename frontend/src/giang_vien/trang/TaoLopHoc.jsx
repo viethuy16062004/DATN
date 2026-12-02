@@ -3,73 +3,32 @@ import { useNavigate, Link } from 'react-router-dom';
 import { lopHocDichVu } from '../../dung_chung/dich_vu/lopHocDichVu';
 import { aiDichVu } from '../../sinh_vien/dich_vu/aiDichVu';
 import { dungXacThuc } from '../../dung_chung/kho_luu_tru/NguCanhXacThuc';
+import { BANG_MAU_LOP_HOC } from '../thanh_phan/ModalChinhSuaLop';
+import { layDanhXungGiaoVien } from '../../dung_chung/tien_ich/danhXung';
 import { 
   ArrowLeft, 
-  BookOpen, 
   Sparkles, 
-  Copy, 
   Check, 
   Shuffle, 
-  Palette, 
-  Layers, 
-  Settings, 
   Users, 
   GraduationCap, 
   Send, 
-  Zap, 
   Eye, 
-  Calendar,
-  CheckCircle2,
-  ShieldCheck,
-  Bot
+  Bot,
+  Mail,
+  KeyRound,
+  Lock,
+  AlertCircle,
+  Plus
 } from 'lucide-react';
 
-const DANH_SACH_CHU_DE_MAU = [
-  'Lập Trình Web Fullstack (React & Spring Boot)',
-  'Cấu Trúc Dữ Liệu & Giải Thuật Ứng Dụng',
-  'Trí Tuệ Nhân Tạo & Học Máy (AI / ML)',
-  'Kiến Trúc & Thiết Kế Phần Mềm',
-  'Lập Trình Di Động Flutter & React Native',
-  'An Toàn & Bảo Mật Thông Tin Mạng'
-];
-
-const BANG_MAU_CHU_DE = [
-  { 
-    id: 'from-blue-600 via-blue-700 to-indigo-800', 
-    ten: 'Xanh Dương Công Nghệ', 
-    bg: 'bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-800',
-    accent: 'text-blue-600'
-  },
-  { 
-    id: 'from-emerald-600 via-teal-700 to-cyan-800', 
-    ten: 'Xanh Ngọc Thuật Toán', 
-    bg: 'bg-gradient-to-r from-emerald-600 via-teal-700 to-cyan-800',
-    accent: 'text-emerald-600'
-  },
-  { 
-    id: 'from-violet-600 via-purple-700 to-indigo-900', 
-    ten: 'Tím Trí Tuệ Nhân Tạo', 
-    bg: 'bg-gradient-to-r from-violet-600 via-purple-700 to-indigo-900',
-    accent: 'text-purple-600'
-  },
-  { 
-    id: 'from-amber-500 via-orange-600 to-rose-700', 
-    ten: 'Cam Năng Động & Sáng Tạo', 
-    bg: 'bg-gradient-to-r from-amber-500 via-orange-600 to-rose-700',
-    accent: 'text-amber-600'
-  },
-  { 
-    id: 'from-rose-600 via-pink-600 to-purple-700', 
-    ten: 'Hồng Đồ Họa & Thiết Kế', 
-    bg: 'bg-gradient-to-r from-rose-600 via-pink-600 to-purple-700',
-    accent: 'text-rose-600'
-  },
-  { 
-    id: 'from-slate-800 via-slate-900 to-zinc-950', 
-    ten: 'Đen Huyền Bí & Hệ Thống', 
-    bg: 'bg-gradient-to-r from-slate-800 via-slate-900 to-zinc-950',
-    accent: 'text-slate-700'
-  }
+const GOI_Y_MON_HOC = [
+  'Web Fullstack',
+  'Cấu trúc dữ liệu & GT',
+  'Trí tuệ nhân tạo (AI)',
+  'Lập trình Di động',
+  'An toàn mạng',
+  'Kiến trúc phần mềm'
 ];
 
 export const TaoLopHoc = () => {
@@ -79,17 +38,16 @@ export const TaoLopHoc = () => {
   const [tenLop, setTenLop] = useState('');
   const [maLop, setMaLop] = useState('');
   const [moTa, setMoTa] = useState('');
-  const [anhBia, setAnhBia] = useState(BANG_MAU_CHU_DE[0].id);
+  const [anhBia, setAnhBia] = useState(BANG_MAU_LOP_HOC[0].id);
   const [hocKy, setHocKy] = useState('Học kỳ 1 (2026 - 2027)');
-  const [hinhThuc, setHinhThuc] = useState('TRUC_TIEP'); // 'TRUC_TIEP', 'TRUC_TUYEN', 'HYBRID'
   const [kichHoatAi, setKichHoatAi] = useState(true);
-  const [choPhepThamGia, setChoPhepThamGia] = useState(true);
+  const [choPhepMaLop, setChoPhepMaLop] = useState(true);
 
   const [dangXuLy, setDangXuLy] = useState(false);
   const [dangGoiAi, setDangGoiAi] = useState(false);
   const [loi, setLoi] = useState('');
 
-  // Tự sinh mã lớp ngẫu nhiên lúc đầu
+  // Tự sinh mã lớp 6 ký tự
   useEffect(() => {
     taoMaLopNgauNhien();
   }, []);
@@ -103,13 +61,9 @@ export const TaoLopHoc = () => {
     setMaLop(res);
   };
 
-  const handleChonMonGoiY = (tenMon) => {
-    setTenLop(tenMon);
-  };
-
   const handleAiTaoDeCuong = async () => {
     if (!tenLop.trim()) {
-      alert('Vui lòng nhập hoặc chọn Tên lớp học trước để AI soạn đề cương!');
+      alert('Vui lòng nhập tên lớp học trước để AI gợi ý mô tả!');
       return;
     }
     setDangGoiAi(true);
@@ -117,12 +71,12 @@ export const TaoLopHoc = () => {
       const res = await aiDichVu.soanBaiTap({
         chuDe: tenLop.trim(),
         doKho: 'TRUNG_BINH',
-        yeuCauBoSung: 'Soạn mô tả tóm tắt học phần, chuẩn đầu ra và các chủ đề chính',
+        yeuCauBoSung: 'Soạn tóm tắt mục tiêu môn học và nội dung chính trong 3 câu ngắn gọn',
         tenMonHoc: tenLop.trim()
       });
 
       if (res.noiDung) {
-        setMoTa(res.noiDung.slice(0, 500) + '...');
+        setMoTa(res.noiDung.slice(0, 350));
       }
     } catch (err) {
       console.error('Lỗi AI soạn mô tả:', err);
@@ -147,10 +101,10 @@ export const TaoLopHoc = () => {
         tenLop: tenLop.trim(),
         maLop: maLop.trim().toUpperCase() || undefined,
         moTa: moTa.trim(),
-        anhBia
+        anhBia: anhBia,
+        choPhepMaLop: choPhepMaLop
       });
 
-      // Điều hướng ngay vào trang chi tiết lớp học vừa tạo
       navigate(`/giao-vien/lop/${res.id}`);
     } catch (err) {
       setLoi(err.response?.data?.thongDiep || 'Không thể tạo lớp học. Vui lòng thử lại.');
@@ -159,10 +113,10 @@ export const TaoLopHoc = () => {
     }
   };
 
-  const mauChon = BANG_MAU_CHU_DE.find(m => m.id === anhBia) || BANG_MAU_CHU_DE[0];
+  const mauChon = BANG_MAU_LOP_HOC.find(m => m.id === anhBia) || BANG_MAU_LOP_HOC[0];
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6 pb-16">
+    <div className="max-w-6xl mx-auto space-y-5 pb-16">
       {/* Top Breadcrumb Link */}
       <Link
         to="/giao-vien/lop-hoc"
@@ -172,323 +126,321 @@ export const TaoLopHoc = () => {
         <span>Quay lại danh sách lớp học</span>
       </Link>
 
-      {/* Main Container */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         
-        {/* Left Side: Creation Form (7 cols) */}
-        <div className="lg:col-span-7 space-y-6">
-          <div className="rounded-3xl bg-white p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-6">
-            
-            {/* Header */}
-            <div className="pb-5 border-b border-slate-100">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-[11px] font-extrabold mb-2">
-                <BookOpen className="w-3.5 h-3.5" />
-                <span>Không gian Lớp học Thông minh</span>
+        {/* Left Form: Clean, concise & visual */}
+        <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-7 shadow-xs space-y-6">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+              Tạo Lớp Học Mới
+            </h1>
+            <p className="text-xs text-slate-500 mt-1">
+              Thiết lập thông tin học phần và giao diện trực quan cho lớp học
+            </p>
+          </div>
+
+          {loi && (
+            <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{loi}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-5">
+            {/* 1. Tên lớp học */}
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-slate-700">
+                Tên lớp học / Học phần <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="VD: Lập trình Web Fullstack React & Spring Boot"
+                value={tenLop}
+                onChange={(e) => setTenLop(e.target.value)}
+                className="w-full px-4 py-2.5 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-blue-600 outline-none transition"
+              />
+
+              {/* Compact quick pills */}
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <span className="text-[11px] text-slate-400 font-semibold mr-1">Gợi ý nhanh:</span>
+                {GOI_Y_MON_HOC.map((mon) => (
+                  <button
+                    key={mon}
+                    type="button"
+                    onClick={() => setTenLop(mon)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition border ${
+                      tenLop === mon 
+                        ? 'bg-blue-600 text-white border-blue-600' 
+                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {mon}
+                  </button>
+                ))}
               </div>
-              <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-                Khởi tạo Lớp học Giảng dạy Mới
-              </h1>
-              <p className="text-xs text-slate-500 mt-1">
-                Thiết lập thông tin học phần, chủ đề màu sắc và cấu hình trợ giảng AI cho lớp học
-              </p>
             </div>
 
-            {loi && (
-              <div className="p-3.5 text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-2xl">
-                {loi}
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-6">
-              
-              {/* Card 1: Thông tin cơ bản */}
-              <div className="space-y-4">
-                <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-black">1</div>
-                  <h3 className="text-sm font-extrabold text-slate-800 uppercase tracking-wide">
-                    Thông tin học phần
-                  </h3>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                    Tên lớp học / Học phần <span className="text-rose-500">*</span>
+            {/* 2. Mã lớp & Học kỳ */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-bold text-slate-700">
+                    Mã vào lớp <span className="text-rose-500">*</span>
                   </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Ví dụ: Lập trình Web Fullstack React & Spring Boot - Nhóm 01"
-                    value={tenLop}
-                    onChange={(e) => setTenLop(e.target.value)}
-                    className="w-full px-4 py-2.5 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-blue-600 outline-none transition"
-                  />
-                </div>
-
-                {/* Quick Subject Chips */}
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">
-                    Hoặc chọn nhanh từ danh mục môn học:
-                  </label>
-                  <div className="flex flex-wrap gap-1.5">
-                    {DANH_SACH_CHU_DE_MAU.map((cd) => (
-                      <button
-                        key={cd}
-                        type="button"
-                        onClick={() => handleChonMonGoiY(cd)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition border ${
-                          tenLop === cd 
-                            ? 'bg-blue-600 text-white border-blue-600 shadow-xs' 
-                            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 hover:border-slate-300'
-                        }`}
-                      >
-                        {cd}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Class Code & Term */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-xs font-bold text-slate-700">
-                        Mã tham gia lớp học <span className="text-rose-500">*</span>
-                      </label>
-                      <button
-                        type="button"
-                        onClick={taoMaLopNgauNhien}
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 hover:text-blue-800"
-                      >
-                        <Shuffle className="w-3 h-3" />
-                        <span>Tạo ngẫu nhiên</span>
-                      </button>
-                    </div>
-                    <input
-                      type="text"
-                      required
-                      placeholder="VD: WEB2026"
-                      value={maLop}
-                      onChange={(e) => setMaLop(e.target.value.toUpperCase())}
-                      className="w-full px-4 py-2.5 text-xs font-mono font-black text-blue-700 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-blue-600 outline-none transition uppercase tracking-wider"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                      Học kỳ áp dụng
-                    </label>
-                    <select
-                      value={hocKy}
-                      onChange={(e) => setHocKy(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-blue-600 outline-none transition"
-                    >
-                      <option value="Học kỳ 1 (2026 - 2027)">Học kỳ 1 (2026 - 2027)</option>
-                      <option value="Học kỳ 2 (2026 - 2027)">Học kỳ 2 (2026 - 2027)</option>
-                      <option value="Học kỳ hè 2026">Học kỳ Hè 2026</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              {/* Card 2: AI Course Description */}
-              <div className="space-y-3 pt-2 border-t border-slate-100">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-black">2</div>
-                    <h3 className="text-sm font-extrabold text-slate-800 uppercase tracking-wide">
-                      Mô tả học phần & Đề cương
-                    </h3>
-                  </div>
-
                   <button
                     type="button"
-                    onClick={handleAiTaoDeCuong}
-                    disabled={dangGoiAi}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 text-white text-xs font-bold shadow-xs hover:from-indigo-700 hover:to-blue-700 transition active:scale-95 disabled:opacity-50"
+                    onClick={taoMaLopNgauNhien}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 hover:text-blue-800"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                    <span>{dangGoiAi ? 'AI đang soạn...' : 'AI Soạn Đề Cương'}</span>
+                    <Shuffle className="w-3 h-3" />
+                    <span>Đổi mã</span>
                   </button>
                 </div>
-
-                <textarea
-                  rows="4"
-                  placeholder="Giới thiệu mục tiêu môn học, giáo trình tham khảo, hình thức đánh giá hoặc sử dụng nút 'AI Soạn Đề Cương' ở trên..."
-                  value={moTa}
-                  onChange={(e) => setMoTa(e.target.value)}
-                  className="w-full px-4 py-3 text-xs font-medium bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:border-blue-600 outline-none transition resize-none leading-relaxed"
+                <input
+                  type="text"
+                  required
+                  placeholder="WEB2026"
+                  value={maLop}
+                  onChange={(e) => setMaLop(e.target.value.toUpperCase())}
+                  className="w-full px-4 py-2.5 text-xs font-mono font-black text-blue-700 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-blue-600 outline-none transition uppercase tracking-wider"
                 />
               </div>
 
-              {/* Card 3: Visual Theme Palette */}
-              <div className="space-y-3 pt-2 border-t border-slate-100">
-                <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center text-xs font-black">3</div>
-                  <h3 className="text-sm font-extrabold text-slate-800 uppercase tracking-wide">
-                    Chủ đề màu sắc & Ảnh bìa lớp học
-                  </h3>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                  {BANG_MAU_CHU_DE.map((mau) => {
-                    const isSelected = anhBia === mau.id;
-                    return (
-                      <button
-                        key={mau.id}
-                        type="button"
-                        onClick={() => setAnhBia(mau.id)}
-                        className={`p-3 rounded-2xl border text-left transition flex items-center gap-2.5 ${
-                          isSelected 
-                            ? 'border-blue-600 ring-2 ring-blue-500/20 bg-blue-50/50' 
-                            : 'border-slate-200 hover:bg-slate-50'
-                        }`}
-                      >
-                        <div className={`w-7 h-7 rounded-xl ${mau.bg} shrink-0 shadow-xs flex items-center justify-center text-white`}>
-                          {isSelected && <Check className="w-4 h-4 stroke-[3]" />}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-[11px] font-bold text-slate-800 truncate">{mau.ten}</p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Card 4: Settings */}
-              <div className="space-y-3 pt-2 border-t border-slate-100">
-                <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-black">4</div>
-                  <h3 className="text-sm font-extrabold text-slate-800 uppercase tracking-wide">
-                    Cấu hình lớp học
-                  </h3>
-                </div>
-
-                <div className="space-y-2.5 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
-                  <label className="flex items-center justify-between cursor-pointer">
-                    <div className="space-y-0.5">
-                      <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                        <Bot className="w-4 h-4 text-blue-600" />
-                        <span>Kích hoạt Trợ lý AI 24/7 trong lớp học</span>
-                      </span>
-                      <p className="text-[11px] text-slate-400">Cho phép sinh viên trong lớp hỏi đáp giải thuật, code và gợi ý bài tập</p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={kichHoatAi}
-                      onChange={(e) => setKichHoatAi(e.target.checked)}
-                      className="w-4 h-4 accent-blue-600 rounded cursor-pointer"
-                    />
-                  </label>
-
-                  <label className="flex items-center justify-between cursor-pointer pt-2 border-t border-slate-200">
-                    <div className="space-y-0.5">
-                      <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                        <Users className="w-4 h-4 text-emerald-600" />
-                        <span>Cho phép sinh viên tự tham gia qua Mã Lớp</span>
-                      </span>
-                      <p className="text-[11px] text-slate-400">Sinh viên chỉ cần nhập mã lớp để ghi danh trực tiếp</p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={choPhepThamGia}
-                      onChange={(e) => setChoPhepThamGia(e.target.checked)}
-                      className="w-4 h-4 accent-blue-600 rounded cursor-pointer"
-                    />
-                  </label>
-                </div>
-              </div>
-
-              {/* Submit Button */}
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
-                <Link
-                  to="/giao-vien/lop-hoc"
-                  className="px-5 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition"
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Học kỳ
+                </label>
+                <select
+                  value={hocKy}
+                  onChange={(e) => setHocKy(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-blue-600 outline-none transition"
                 >
-                  Hủy bỏ
-                </Link>
-
-                <button
-                  type="submit"
-                  disabled={dangXuLy}
-                  className="inline-flex items-center gap-2 px-7 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-lg shadow-blue-600/30 transition active:scale-95 disabled:opacity-50"
-                >
-                  <Send className="w-4 h-4" />
-                  <span>{dangXuLy ? 'Đang khởi tạo lớp học...' : 'Khởi Tạo Lớp Học Ngay'}</span>
-                </button>
+                  <option value="Học kỳ 1 (2026 - 2027)">Học kỳ 1 (2026 - 2027)</option>
+                  <option value="Học kỳ 2 (2026 - 2027)">Học kỳ 2 (2026 - 2027)</option>
+                  <option value="Học kỳ hè 2026">Học kỳ Hè 2026</option>
+                </select>
               </div>
-            </form>
-          </div>
-        </div>
-
-        {/* Right Side: Live Classroom Preview Card (5 cols) */}
-        <div className="lg:col-span-5 space-y-5">
-          <div className="sticky top-20 space-y-4">
-            <div className="flex items-center gap-2 text-xs font-extrabold text-slate-500 uppercase tracking-wider">
-              <Eye className="w-4 h-4 text-blue-600" />
-              <span>Xem trước thẻ lớp học (Live Preview)</span>
             </div>
 
-            {/* Live Rendered Card */}
-            <div className="rounded-3xl overflow-hidden bg-white border border-slate-200 shadow-lg hover:shadow-xl transition-all duration-200">
-              {/* Header Gradient */}
-              <div className={`p-6 text-white ${mauChon.bg} relative space-y-3`}>
-                <div className="flex items-center justify-between">
-                  <span className="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-[10px] font-black uppercase tracking-wider">
-                    {hocKy}
+            {/* 3. Mô tả học phần */}
+            <div className="space-y-1.5 pt-1">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-slate-700">
+                  Mô tả tóm tắt
+                </label>
+                <button
+                  type="button"
+                  onClick={handleAiTaoDeCuong}
+                  disabled={dangGoiAi}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-[11px] font-bold transition disabled:opacity-50"
+                >
+                  <Sparkles className="w-3 h-3 text-indigo-600" />
+                  <span>{dangGoiAi ? 'AI đang soạn...' : '✨ AI gợi ý mô tả'}</span>
+                </button>
+              </div>
+
+              <textarea
+                rows="3"
+                placeholder="Giới thiệu mục tiêu môn học, giáo trình hoặc dùng AI gợi ý..."
+                value={moTa}
+                onChange={(e) => setMoTa(e.target.value)}
+                className="w-full px-4 py-2.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-blue-600 outline-none transition resize-none leading-relaxed"
+              />
+            </div>
+
+            {/* 4. Chọn màu chủ đề */}
+            <div className="space-y-2 pt-1">
+              <label className="block text-xs font-bold text-slate-700">
+                Màu sắc chủ đề
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {BANG_MAU_LOP_HOC.map((mau) => {
+                  const daChon = anhBia === mau.id;
+                  return (
+                    <button
+                      key={mau.id}
+                      type="button"
+                      onClick={() => setAnhBia(mau.id)}
+                      className={`p-2 rounded-xl border text-left transition flex items-center gap-2 ${
+                        daChon 
+                          ? 'border-blue-600 ring-2 ring-blue-500/20 bg-blue-50/40' 
+                          : 'border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      <div className={`w-6 h-6 rounded-lg ${mau.bg} shrink-0 flex items-center justify-center text-white shadow-xs`}>
+                        {daChon && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                      </div>
+                      <span className="text-[11px] font-bold text-slate-700 truncate">{mau.ten}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 5. Quyền tham gia lớp học */}
+            <div className="space-y-2 pt-1">
+              <label className="block text-xs font-bold text-slate-700">
+                Quyền tham gia lớp học
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setChoPhepMaLop(true)}
+                  className={`p-3 rounded-2xl border text-left transition flex items-start gap-2.5 ${
+                    choPhepMaLop
+                      ? 'border-blue-600 bg-blue-50/60 ring-2 ring-blue-500/20 shadow-xs'
+                      : 'border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  <div className={`p-2 rounded-xl shrink-0 ${choPhepMaLop ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                    <KeyRound className="w-4 h-4" />
+                  </div>
+                  <div className="space-y-0.5 min-w-0">
+                    <p className="text-xs font-bold text-slate-800">Tự do qua Mã lớp</p>
+                    <p className="text-[11px] text-slate-500 leading-snug">Sinh viên có mã hoặc link mời đều có thể tham gia ngay.</p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setChoPhepMaLop(false)}
+                  className={`p-3 rounded-2xl border text-left transition flex items-start gap-2.5 ${
+                    !choPhepMaLop
+                      ? 'border-amber-600 bg-amber-50/60 ring-2 ring-amber-500/20 shadow-xs'
+                      : 'border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  <div className={`p-2 rounded-xl shrink-0 ${!choPhepMaLop ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                    <Lock className="w-4 h-4" />
+                  </div>
+                  <div className="space-y-0.5 min-w-0">
+                    <p className="text-xs font-bold text-slate-800">Chỉ giới hạn Email</p>
+                    <p className="text-[11px] text-slate-500 leading-snug">Chỉ sinh viên được giảng viên thêm Email mới được vào lớp.</p>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            {/* Trợ lý AI */}
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+              <label className="flex items-center justify-between cursor-pointer">
+                <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                  <Bot className="w-4 h-4 text-blue-600" />
+                  <span>Kích hoạt Trợ giảng AI 24/7 cho lớp</span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={kichHoatAi}
+                  onChange={(e) => setKichHoatAi(e.target.checked)}
+                  className="w-4 h-4 accent-blue-600 rounded cursor-pointer"
+                />
+              </label>
+            </div>
+
+            {/* Submit Action */}
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+              <Link
+                to="/giao-vien/lop-hoc"
+                className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition"
+              >
+                Hủy bỏ
+              </Link>
+
+              <button
+                type="submit"
+                disabled={dangXuLy}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-md shadow-blue-600/20 transition active:scale-95 disabled:opacity-50"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{dangXuLy ? 'Đang tạo...' : 'Khởi Tạo Lớp Học'}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        {/* Right Side: Live Classroom Preview & Joining Methods */}
+        <div className="lg:col-span-5 space-y-4 sticky top-20">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <Eye className="w-4 h-4 text-blue-600" />
+            <span>Xem trước thẻ lớp học</span>
+          </div>
+
+          {/* Visual Classroom Card */}
+          <div className="rounded-3xl overflow-hidden bg-white border border-slate-200 shadow-sm hover:shadow-md transition">
+            <div className={`p-5 text-white ${mauChon.bg} space-y-2`}>
+              <div className="flex items-center justify-between">
+                <span className="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-xs text-[10px] font-black uppercase">
+                  {hocKy}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${choPhepMaLop ? 'bg-emerald-500/30 text-white' : 'bg-amber-400 text-amber-950 font-black'}`}>
+                    {choPhepMaLop ? 'Tự do qua mã' : 'Chỉ giới hạn Email'}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[10px] font-black tracking-wider">
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[10px] font-black font-mono">
                     Mã: {maLop || 'XXXXXX'}
                   </span>
                 </div>
-
-                <div className="space-y-1">
-                  <h3 className="text-lg font-black tracking-tight leading-snug line-clamp-2">
-                    {tenLop || 'Tên lớp học của bạn sẽ hiển thị tại đây'}
-                  </h3>
-                  <p className="text-xs text-white/80 font-medium">
-                    Giảng viên: {nguoiDung?.hoTen || 'Thầy/Cô'}
-                  </p>
-                </div>
               </div>
 
-              {/* Body */}
-              <div className="p-5 space-y-4">
-                <p className="text-xs text-slate-500 line-clamp-3 leading-relaxed">
-                  {moTa || 'Mô tả tóm tắt học phần, giáo trình và mục tiêu môn học sẽ xuất hiện ở đây sau khi bạn nhập liệu hoặc nhờ AI soạn thảo...'}
-                </p>
-
-                <div className="grid grid-cols-2 gap-2 pt-3 border-t border-slate-100 text-xs">
-                  <div className="flex items-center gap-2 text-slate-600 font-semibold">
-                    <Users className="w-4 h-4 text-blue-600" />
-                    <span>0 sinh viên</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-slate-600 font-semibold">
-                    <GraduationCap className="w-4 h-4 text-emerald-600" />
-                    <span>0 bài tập</span>
-                  </div>
-                </div>
-
-                {kichHoatAi && (
-                  <div className="p-3 rounded-2xl bg-indigo-50/80 border border-indigo-100 flex items-center gap-2 text-indigo-900 text-xs font-bold">
-                    <Sparkles className="w-4 h-4 text-indigo-600 shrink-0" />
-                    <span>Đã bật Trợ giảng AI Sư phạm 24/7</span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Teaching Advice Box */}
-            <div className="p-5 rounded-3xl bg-blue-50/60 border border-blue-100 space-y-2 text-xs">
-              <h4 className="font-extrabold text-blue-900 flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-blue-600" />
-                <span>Mẹo giảng dạy thông minh</span>
-              </h4>
-              <p className="text-slate-600 leading-relaxed text-[11px]">
-                Sau khi tạo lớp, bạn có thể bấm sao chép <strong>Mã lớp</strong> để gửi vào nhóm Zalo / Email sinh viên. Khi sinh viên nộp bài, AI sẽ tự động phân tích phổ điểm và phát hiện học viên cần hỗ trợ.
+              <h3 className="text-base font-black tracking-tight leading-snug line-clamp-2">
+                {tenLop || 'Tên lớp học của bạn sẽ hiển thị tại đây'}
+              </h3>
+              <p className="text-xs text-white/80 font-medium">
+                Giảng viên: {layDanhXungGiaoVien(nguoiDung)} {nguoiDung?.hoTen || 'Giảng viên'}
               </p>
             </div>
+
+            <div className="p-4 space-y-3">
+              <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                {moTa || 'Mô tả học phần tóm tắt sẽ xuất hiện tại đây...'}
+              </p>
+
+              <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs text-slate-600 font-semibold">
+                <div className="flex items-center gap-1.5">
+                  <Users className="w-4 h-4 text-blue-600" />
+                  <span>0 sinh viên</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <GraduationCap className="w-4 h-4 text-emerald-600" />
+                  <span>0 bài tập</span>
+                </div>
+              </div>
+
+              {kichHoatAi && (
+                <div className="p-2.5 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center gap-2 text-indigo-900 text-[11px] font-bold">
+                  <Sparkles className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                  <span>Trợ giảng AI Sư phạm 24/7 đã bật</span>
+                </div>
+              )}
+            </div>
           </div>
+
+          {/* Clean Student Enrollment Guide (Compact, visual, replaces verbose tip box) */}
+          <div className="p-4 rounded-3xl bg-slate-50 border border-slate-200/80 space-y-3">
+            <span className="text-xs font-bold text-slate-800 uppercase tracking-wider block">
+              2 Cách Sinh Viên Vào Lớp
+            </span>
+
+            <div className="space-y-2 text-xs">
+              <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200/60 shadow-2xs">
+                <KeyRound className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-bold text-slate-800">1. Nhập Mã Lớp</p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">Sinh viên nhập mã <strong className="text-blue-600 font-mono">{maLop}</strong> hoặc mở liên kết mời để vào lớp.</p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200/60 shadow-2xs">
+                <Mail className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-bold text-slate-800">2. Giảng Viên Thêm Qua Email</p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">Hệ thống tự gửi thông báo đến sinh viên, sinh viên chỉ cần bấm thông báo để xác nhận tham gia.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
         </div>
 
       </div>

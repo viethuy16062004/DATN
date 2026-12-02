@@ -37,7 +37,7 @@ export const ThanhDuongDan = () => {
   }
 
   return (
-    <nav className="flex items-center space-x-1.5 text-xs text-slate-500 font-medium py-1.5 px-1 mb-4 overflow-x-auto select-none">
+    <nav className="flex items-center space-x-1 sm:space-x-1.5 text-[11px] sm:text-xs text-slate-500 font-medium py-1 px-0.5 mb-2.5 sm:mb-4 overflow-x-auto no-scrollbar whitespace-nowrap select-none">
       <Link 
         to="/" 
         className="flex items-center gap-1 hover:text-blue-600 transition-colors px-1.5 py-1 rounded-md hover:bg-slate-100 text-slate-600"

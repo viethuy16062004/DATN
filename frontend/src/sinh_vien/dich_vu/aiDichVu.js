@@ -49,8 +49,25 @@ export const aiDichVu = {
     return res.data;
   },
 
-  goiYChamDiem: async (baiNopId, tieuChiBoSung = '') => {
-    const res = await api.post('/ai/goi-y-cham-diem', { baiNopId, tieuChiBoSung });
+  goiYChamDiem: async ({ baiNopId, tieuChiBoSung = '', noiDungFileGiaoVien = '', tenFileGiaoVien = '', noiDungFileSinhVien = '' }) => {
+    const res = await api.post('/ai/goi-y-cham-diem', { 
+      baiNopId, 
+      tieuChiBoSung, 
+      noiDungFileGiaoVien, 
+      tenFileGiaoVien, 
+      noiDungFileSinhVien 
+    });
+    return res.data;
+  },
+
+  lapKeHoachTuNhanXet: async ({ baiNopId, nhanXet, diemSo, chiTietTieuChi, danhGiaNangLuc }) => {
+    const res = await api.post('/ai/lap-ke-hoach-tu-nhan-xet', {
+      baiNopId,
+      nhanXet,
+      diemSo,
+      chiTietTieuChi,
+      danhGiaNangLuc
+    });
     return res.data;
   }
 };

@@ -18,6 +18,7 @@ public class NguoiDungPhanHoi {
     private VaiTro vaiTro;
     private String anhDaiDien;
     private String soDienThoai;
+    private String gioiTinh;
     private LocalDateTime ngayTao;
 
     public static NguoiDungPhanHoi tuThucThe(NguoiDung nd) {
@@ -28,6 +29,7 @@ public class NguoiDungPhanHoi {
                 .vaiTro(nd.getVaiTro())
                 .anhDaiDien(nd.getAnhDaiDien())
                 .soDienThoai(nd.getSoDienThoai())
+                .gioiTinh(nd.getGioiTinh())
                 .ngayTao(nd.getNgayTao())
                 .build();
     }

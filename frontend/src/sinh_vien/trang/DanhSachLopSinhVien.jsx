@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { lopHocDichVu } from '../../dung_chung/dich_vu/lopHocDichVu';
 import { ModalThamGiaLop } from '../thanh_phan/ModalThamGiaLop';
+import { ModalXacNhanRoiLop } from '../thanh_phan/ModalXacNhanRoiLop';
 import {
   Users,
   Search,
@@ -16,7 +17,8 @@ import {
   Layers,
   CheckCircle2,
   Clock,
-  Filter
+  Filter,
+  LogOut
 } from 'lucide-react';
 
 export const DanhSachLopSinhVien = () => {
@@ -26,6 +28,7 @@ export const DanhSachLopSinhVien = () => {
   const [tuKhoa, setTuKhoa] = useState('');
   const [boLocTrangThai, setBoLocTrangThai] = useState('tat_ca'); // 'tat_ca', 'dang_hoc', 'hoan_thanh'
   const [moModalThamGia, setMoModalThamGia] = useState(false);
+  const [lopMuonRoi, setLopMuonRoi] = useState(null);
 
   const duLieuLopMau = [
     {
@@ -330,13 +333,27 @@ export const DanhSachLopSinhVien = () => {
                     <span className="text-[11px] text-slate-500 font-medium">
                       👥 {lop.soHocSinh} sinh viên • 📝 {lop.soBaiTap} bài tập
                     </span>
-                    <Link
-                      to={`/sinh-vien/lop/${lop.id}`}
-                      className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition flex items-center gap-1 shadow-sm shadow-blue-500/20 active:scale-95"
-                    >
-                      <span>Vào lớp</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setLopMuonRoi(lop);
+                        }}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-100 transition"
+                        title="Rời khỏi lớp học này"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                      </button>
+                      <Link
+                        to={`/sinh-vien/lop/${lop.id}`}
+                        className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition flex items-center gap-1 shadow-sm shadow-blue-500/20 active:scale-95"
+                      >
+                        <span>Vào lớp</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
                   </div>
                 </div>
 
@@ -352,6 +369,17 @@ export const DanhSachLopSinhVien = () => {
         onDong={() => setMoModalThamGia(false)}
         onThanhCong={() => {
           setMoModalThamGia(false);
+          taiDanhSachLop();
+        }}
+      />
+
+      {/* Modal Xac Nhan Roi Lop */}
+      <ModalXacNhanRoiLop
+        mo={!!lopMuonRoi}
+        onDong={() => setLopMuonRoi(null)}
+        lop={lopMuonRoi}
+        onThanhCong={() => {
+          setLopMuonRoi(null);
           taiDanhSachLop();
         }}
       />

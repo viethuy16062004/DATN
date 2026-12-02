@@ -21,4 +21,7 @@ public class ChamDiemYeuCau {
     private Double diemSo;
 
     private String nhanXet;
+    private String chiTietTieuChi;
+    private String danhGiaNangLuc;
+    private String keHoachHocTap;
 }

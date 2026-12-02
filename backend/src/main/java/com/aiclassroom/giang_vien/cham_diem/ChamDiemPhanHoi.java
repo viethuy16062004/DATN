@@ -21,6 +21,9 @@ public class ChamDiemPhanHoi {
     private Double diemSo;
     private Double diemToiDa;
     private String nhanXet;
+    private String chiTietTieuChi;
+    private String danhGiaNangLuc;
+    private String keHoachHocTap;
     private LocalDateTime ngayCham;
 
     public static ChamDiemPhanHoi tuThucThe(ChamDiem cd) {
@@ -33,6 +36,9 @@ public class ChamDiemPhanHoi {
                 .diemSo(cd.getDiemSo())
                 .diemToiDa(cd.getBaiNop().getBaiTap().getDiemToiDa())
                 .nhanXet(cd.getNhanXet())
+                .chiTietTieuChi(cd.getChiTietTieuChi())
+                .danhGiaNangLuc(cd.getDanhGiaNangLuc())
+                .keHoachHocTap(cd.getKeHoachHocTap())
                 .ngayCham(cd.getNgayCham())
                 .build();
     }

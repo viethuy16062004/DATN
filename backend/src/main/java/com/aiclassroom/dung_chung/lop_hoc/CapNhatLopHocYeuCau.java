@@ -15,4 +15,5 @@ public class CapNhatLopHocYeuCau {
     private String tenLop;
     private String moTa;
     private String anhBia;
+    private Boolean choPhepMaLop;
 }

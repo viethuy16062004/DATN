@@ -23,7 +23,8 @@ import {
   ExternalLink,
   Link2,
   X,
-  Eye
+  Eye,
+  Calendar
 } from 'lucide-react';
 
 export const ChiTietBaiTapSinhVien = () => {
@@ -293,28 +294,41 @@ export const ChiTietBaiTapSinhVien = () => {
         <div className="space-y-6">
           {/* Grade / Feedback Card if graded */}
           {baiNop?.diemSo !== null && baiNop?.diemSo !== undefined && (
-            <div className="rounded-3xl bg-emerald-500/10 border border-emerald-500/30 p-6">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2 text-emerald-800 font-bold text-sm">
-                  <Award className="w-5 h-5 text-emerald-600" />
-                  <span>Kết Quả Chấm Điểm</span>
+            <div className="rounded-2xl sm:rounded-3xl bg-white border border-emerald-200/90 shadow-xs p-4 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-emerald-100">
+                <div className="flex items-center gap-2 text-emerald-800 font-black text-sm">
+                  <div className="w-8 h-8 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-700">
+                    <Award className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-black text-slate-800">Kết Quả Chấm Điểm</h3>
+                    <p className="text-[10px] text-slate-400">Đã được giáo viên đánh giá chi tiết</p>
+                  </div>
                 </div>
-                <span className="text-xl font-extrabold text-emerald-700">
-                  {baiNop.diemSo} / {baiTap.diemToiDa}
-                </span>
+                <div className="text-right">
+                  <span className="text-2xl font-black text-emerald-600 tracking-tight">
+                    {baiNop.diemSo}
+                  </span>
+                  <span className="text-xs font-bold text-slate-400"> / {baiTap.diemToiDa}đ</span>
+                </div>
               </div>
 
+              {/* Teacher's Feedback */}
               {baiNop.nhanXet && (
-                <div className="p-3.5 rounded-xl bg-white border border-emerald-100 text-xs text-slate-700 leading-relaxed">
-                  <p className="font-semibold text-slate-500 mb-1">Nhận xét của Giảng viên:</p>
-                  <p className="italic">"{baiNop.nhanXet}"</p>
+                <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-100 text-xs text-slate-700 leading-relaxed space-y-2">
+                  <p className="font-extrabold text-emerald-900 flex items-center gap-1.5 uppercase tracking-wide text-[11px]">
+                    <span>Nhận xét chi tiết của Giảng viên:</span>
+                  </p>
+                  <div className="text-slate-800 font-medium whitespace-pre-line leading-relaxed text-xs">
+                    {baiNop.nhanXet}
+                  </div>
                 </div>
               )}
             </div>
           )}
 
           {/* Submission Form */}
-          <div className="rounded-3xl bg-white p-6 border border-slate-200/80 shadow-xs space-y-4">
+          <div className="rounded-2xl sm:rounded-3xl bg-white p-4 sm:p-6 border border-slate-200/80 shadow-xs space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-800">Nộp bài tập của bạn</h3>
               {baiNop && (

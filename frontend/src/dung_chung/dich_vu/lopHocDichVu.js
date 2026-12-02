@@ -44,6 +44,16 @@ export const lopHocDichVu = {
   xoaThanhVien: async (lopHocId, sinhVienId) => {
     const res = await api.delete(`/lop-hoc/${lopHocId}/thanh-vien/${sinhVienId}`);
     return res.data;
+  },
+
+  roiLop: async (lopHocId) => {
+    const res = await api.delete(`/lop-hoc/${lopHocId}/roi-lop`);
+    return res.data;
+  },
+
+  themSinhVien: async (lopHocId, duLieu) => {
+    const res = await api.post(`/lop-hoc/${lopHocId}/them-sinh-vien`, duLieu);
+    return res.data;
   }
 };
 

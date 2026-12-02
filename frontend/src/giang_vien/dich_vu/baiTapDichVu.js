@@ -17,6 +17,11 @@ export const baiTapDichVu = {
     return res.data;
   },
 
+  giaoNhieuLop: async (duLieu) => {
+    const res = await api.post('/bai-tap/nhieu-lop', duLieu);
+    return res.data;
+  },
+
   capNhat: async (id, duLieu) => {
     const res = await api.put(`/bai-tap/${id}`, duLieu);
     return res.data;

@@ -6,13 +6,13 @@ export const sinhVienGiaoVienDichVu = {
     return res.data;
   },
 
-  themSinhVien: async (email, ghiChu) => {
-    const res = await api.post('/giao-vien/sinh-vien-quan-ly', { email, ghiChu });
+  themSinhVien: async (email, ghiChu, lopHocId = null) => {
+    const res = await api.post('/giao-vien/sinh-vien-quan-ly', { email, ghiChu, lopHocId });
     return res.data;
   },
 
-  themHangLoat: async (danhSachSinhVien) => {
-    const res = await api.post('/giao-vien/sinh-vien-quan-ly/hang-loat', { danhSachSinhVien });
+  themHangLoat: async (danhSachSinhVien, lopHocId = null) => {
+    const res = await api.post('/giao-vien/sinh-vien-quan-ly/hang-loat', { danhSachSinhVien, lopHocId });
     return res.data;
   },
 

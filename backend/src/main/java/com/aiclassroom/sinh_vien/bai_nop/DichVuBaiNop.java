@@ -188,6 +188,9 @@ public class DichVuBaiNop {
             ChamDiem cd = optCd.get();
             ph.setDiemSo(cd.getDiemSo());
             ph.setNhanXet(cd.getNhanXet());
+            ph.setChiTietTieuChi(cd.getChiTietTieuChi());
+            ph.setDanhGiaNangLuc(cd.getDanhGiaNangLuc());
+            ph.setKeHoachHocTap(cd.getKeHoachHocTap());
             ph.setNgayCham(cd.getNgayCham());
         }
         return ph;

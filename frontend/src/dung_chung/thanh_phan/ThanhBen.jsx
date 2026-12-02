@@ -17,7 +17,7 @@ import {
 
 const MAU_NEN_LOP = ['bg-blue-500', 'bg-emerald-500', 'bg-indigo-500', 'bg-purple-500', 'bg-amber-500'];
 
-export const ThanhBen = ({ mo, onDong, onOpenModalThamGia }) => {
+export const ThanhBen = ({ onOpenModalThamGia }) => {
   const { nguoiDung, laGiaoVien, laAdmin } = dungXacThuc();
   const location = useLocation();
   const [danhSachLop, setDanhSachLop] = useState([]);
@@ -67,17 +67,8 @@ export const ThanhBen = ({ mo, onDong, onOpenModalThamGia }) => {
 
   return (
     <>
-      {mo && (
-        <div 
-          className="fixed inset-0 z-40 bg-slate-900/30 backdrop-blur-xs lg:hidden" 
-          onClick={onDong} 
-        />
-      )}
+      <aside className="hidden lg:flex fixed top-16 bottom-0 left-0 z-40 w-64 border-r border-slate-200/80 bg-white select-none flex-col justify-between">
 
-      <aside className={`fixed top-16 bottom-0 left-0 z-40 w-64 border-r border-slate-200/80 bg-white select-none transition-transform duration-200 lg:translate-x-0 flex flex-col justify-between ${
-        mo ? 'translate-x-0 shadow-2xl lg:shadow-none' : '-translate-x-full'
-      }`}>
-        
         {/* Top & Scrollable Nav Items */}
         <div className="flex-1 overflow-y-auto p-3.5 space-y-4 no-scrollbar">
           
@@ -93,7 +84,6 @@ export const ThanhBen = ({ mo, onDong, onOpenModalThamGia }) => {
                 <Link
                   key={item.label}
                   to={item.to}
-                  onClick={onDong}
                   className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ${
                     isActive 
                       ? 'bg-blue-50 text-blue-700 font-bold shadow-xs' 
@@ -136,7 +126,6 @@ export const ThanhBen = ({ mo, onDong, onOpenModalThamGia }) => {
                   <Link
                     key={lop.id}
                     to={laGiaoVien ? `/giao-vien/lop/${lop.id}` : `/sinh-vien/lop/${lop.id}`}
-                    onClick={onDong}
                     className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition truncate group"
                   >
                     <span className={`h-2 w-2 rounded-full shrink-0 ${lop.mau}`} />

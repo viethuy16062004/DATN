@@ -26,17 +26,20 @@ import {
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { sinhVienGiaoVienDichVu } from '../dich_vu/sinhVienGiaoVienDichVu';
+import { lopHocDichVu } from '../../dung_chung/dich_vu/lopHocDichVu';
 import { dungXacThuc } from '../../dung_chung/kho_luu_tru/NguCanhXacThuc';
 
 export const QuanLySinhVienGiaoVien = () => {
   const { nguoiDung } = dungXacThuc();
   const [danhSach, setDanhSach] = useState([]);
+  const [danhSachLop, setDanhSachLop] = useState([]);
   const [dangTai, setDangTai] = useState(true);
   const [tuKhoa, setTuKhoa] = useState('');
   
   // Modal State
   const [moModal, setMoModal] = useState(false);
   const [tabModal, setTabModal] = useState('danh_sach_email'); // 'danh_sach_email' | 'file_excel' | 'tung_sinh_vien'
+  const [lopHocChonId, setLopHocChonId] = useState('');
   
   // Tab 1: Dán danh sách Email
   const [vanBanEmails, setVanBanEmails] = useState('');
@@ -73,8 +76,12 @@ export const QuanLySinhVienGiaoVien = () => {
   const taiDuLieu = async () => {
     try {
       setDangTai(true);
-      const res = await sinhVienGiaoVienDichVu.layDanhSach();
+      const [res, dsLop] = await Promise.all([
+        sinhVienGiaoVienDichVu.layDanhSach(),
+        lopHocDichVu.layDanhSach().catch(() => [])
+      ]);
       setDanhSach(res || []);
+      setDanhSachLop(dsLop || []);
     } catch (err) {
       console.error('Lỗi tải danh sách sinh viên:', err);
     } finally {
@@ -111,6 +118,7 @@ export const QuanLySinhVienGiaoVien = () => {
   const resetModal = () => {
     setVanBanEmails('');
     setGhiChuChung('');
+    setLopHocChonId('');
     setFileExcel(null);
     setDanhSachTuExcel([]);
     setEmailNhap('');
@@ -268,7 +276,8 @@ export const QuanLySinhVienGiaoVien = () => {
         ghiChu: ghiChuChung.trim() || null
       }));
 
-      const res = await sinhVienGiaoVienDichVu.themHangLoat(payload);
+      const lopId = lopHocChonId ? Number(lopHocChonId) : null;
+      const res = await sinhVienGiaoVienDichVu.themHangLoat(payload, lopId);
       setKetQuaHangLoat(res);
       taiDuLieu();
     } catch (err) {
@@ -291,7 +300,8 @@ export const QuanLySinhVienGiaoVien = () => {
     setThanhCongModal('');
 
     try {
-      const res = await sinhVienGiaoVienDichVu.themHangLoat(danhSachTuExcel);
+      const lopId = lopHocChonId ? Number(lopHocChonId) : null;
+      const res = await sinhVienGiaoVienDichVu.themHangLoat(danhSachTuExcel, lopId);
       setKetQuaHangLoat(res);
       taiDuLieu();
     } catch (err) {
@@ -314,8 +324,9 @@ export const QuanLySinhVienGiaoVien = () => {
     setThanhCongModal('');
 
     try {
-      await sinhVienGiaoVienDichVu.themSinhVien(emailNhap.trim(), ghiChuNhap.trim());
-      setThanhCongModal('Đã thêm sinh viên vào danh sách quản lý thành công!');
+      const lopId = lopHocChonId ? Number(lopHocChonId) : null;
+      await sinhVienGiaoVienDichVu.themSinhVien(emailNhap.trim(), ghiChuNhap.trim(), lopId);
+      setThanhCongModal(lopId ? 'Đã thêm sinh viên và trực tiếp gửi thông báo vào lớp thành công!' : 'Đã thêm sinh viên vào danh sách quản lý thành công!');
       setEmailNhap('');
       setGhiChuNhap('');
       taiDuLieu();
@@ -610,7 +621,7 @@ export const QuanLySinhVienGiaoVien = () => {
                   </div>
 
                   {/* Summary Metric Cards */}
-                  <div className="grid grid-cols-4 gap-2 text-center">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
                     <div className="p-2.5 rounded-xl bg-white border border-slate-200">
                       <span className="text-[10px] font-bold text-slate-400 block uppercase">Tổng</span>
                       <span className="text-base font-black text-slate-800">{ketQuaHangLoat.tongSo}</span>
@@ -738,6 +749,38 @@ export const QuanLySinhVienGiaoVien = () => {
                     <UserPlus className="w-3.5 h-3.5" />
                     <span>Thêm từng bạn</span>
                   </button>
+                </div>
+
+                {/* Chọn lớp học mời vào */}
+                <div className="p-3.5 rounded-2xl bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200/80 space-y-1.5 shrink-0">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold text-blue-950 flex items-center gap-1.5">
+                      <BookOpen className="w-3.5 h-3.5 text-blue-600" />
+                      <span>Tự động mời & thêm vào lớp học ngay:</span>
+                    </label>
+                    <span className="text-[10px] font-bold text-blue-600 bg-white px-2 py-0.5 rounded-full border border-blue-200">
+                      Tùy chọn
+                    </span>
+                  </div>
+
+                  <select
+                    value={lopHocChonId}
+                    onChange={(e) => setLopHocChonId(e.target.value)}
+                    className="w-full px-3 py-2 text-xs font-semibold bg-white border border-blue-200 rounded-xl focus:border-blue-600 outline-none transition shadow-2xs"
+                  >
+                    <option value="">-- Chỉ thêm vào danh sách quản lý (chưa vào lớp cụ thể) --</option>
+                    {danhSachLop.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.tenLop} (Mã lớp: {l.maLop})
+                      </option>
+                    ))}
+                  </select>
+
+                  <p className="text-[11px] text-blue-800">
+                    {lopHocChonId
+                      ? '✓ Sinh viên sẽ được thêm trực tiếp vào lớp này và nhận thông báo tức thì trên hệ thống để vào học.'
+                      : 'Sinh viên sẽ nhận thông báo đã được cấp quyền tham gia các lớp học của bạn.'}
+                  </p>
                 </div>
 
                 {/* TAB 1: DÁN DANH SÁCH EMAIL HÀNG LOẠT */}

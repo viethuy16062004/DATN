@@ -13,8 +13,12 @@ import {
   GraduationCap,
   KeyRound,
   Sparkles,
-  Camera
+  Camera,
+  Upload,
+  Trash2,
+  Loader2
 } from 'lucide-react';
+import { tepTinDichVu } from '../dich_vu/tepTinDichVu';
 
 export const ModalHoSoCaNhan = ({ mo, onDong }) => {
   const { nguoiDung, capNhatThongTin } = dungXacThuc();
@@ -127,9 +131,13 @@ export const ModalHoSoCaNhan = ({ mo, onDong }) => {
 
           {/* Avatar Profile Section */}
           <div className="flex items-center gap-4 p-4 rounded-2xl bg-gradient-to-r from-blue-50/60 to-indigo-50/60 border border-blue-100">
-            <div className="relative">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-black text-xl flex items-center justify-center shadow-md">
-                {chuCaiDau}
+            <div className="relative group shrink-0">
+              <div className="w-16 h-16 rounded-2xl overflow-hidden bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-black text-xl flex items-center justify-center shadow-md ring-2 ring-white">
+                {anhDaiDien ? (
+                  <img src={anhDaiDien} alt={hoTen} className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                ) : (
+                  <span>{chuCaiDau}</span>
+                )}
               </div>
               <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 ring-2 ring-white" />
             </div>
