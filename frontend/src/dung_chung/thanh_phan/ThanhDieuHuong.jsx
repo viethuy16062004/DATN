@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { dungXacThuc } from '../kho_luu_tru/NguCanhXacThuc';
+import { quanTriDichVu } from '../../admin/dich_vu/quanTriDichVu';
 import { BangThongBao } from './BangThongBao';
 import { 
   Sparkles, 
@@ -10,13 +11,16 @@ import {
   ChevronDown, 
   Search, 
   BookOpen, 
-  User
+  User,
+  Download,
+  BarChart2
 } from 'lucide-react';
 
 export const ThanhDieuHuong = ({ onOpenModalTaoLop, onOpenModalThamGia }) => {
   const { nguoiDung, dangXuat, laGiaoVien, laSinhVien, laAdmin } = dungXacThuc();
   const [moMenuUser, setMoMenuUser] = useState(false);
   const [tuKhoaTimKiem, setTuKhoaTimKiem] = useState('');
+  const [dangXuatBaoCao, setDangXuatBaoCao] = useState(false);
   const navigate = useNavigate();
 
   const hoTen = (nguoiDung?.hoTen && nguoiDung.hoTen !== 'Nguyễn Văn An') ? nguoiDung.hoTen : 'Trần Việt Huy';
@@ -36,6 +40,51 @@ export const ThanhDieuHuong = ({ onOpenModalTaoLop, onOpenModalThamGia }) => {
   const handleDangXuat = () => {
     dangXuat();
     navigate('/dang-nhap');
+  };
+
+  const handleXuatBaoCaoAdmin = async () => {
+    if (dangXuatBaoCao) return;
+    setDangXuatBaoCao(true);
+    try {
+      const [thongKe, dsLop, dsAi] = await Promise.all([
+        quanTriDichVu.layThongKe(),
+        quanTriDichVu.layDanhSachLopHoc().catch(() => []),
+        quanTriDichVu.layLichSuAi().catch(() => [])
+      ]);
+
+      const lines = [
+        'BÁO CÁO TỔNG HỢP HỆ THỐNG AI CLASSROOM',
+        `Thời gian xuất,${new Date().toLocaleString('vi-VN')}`,
+        '',
+        'CHỈ SỐ TỔNG QUAN,GIÁ TRỊ',
+        `Tổng người dùng,${(thongKe?.tongSinhVien || 0) + (thongKe?.tongGiaoVien || 0) + (thongKe?.tongAdmin || 0)}`,
+        `Tổng sinh viên,${thongKe?.tongSinhVien || 0}`,
+        `Tổng giảng viên,${thongKe?.tongGiaoVien || 0}`,
+        `Tổng quản trị viên,${thongKe?.tongAdmin || 0}`,
+        `Tổng lớp học,${thongKe?.tongLopHoc || 0}`,
+        `Tổng bài tập,${thongKe?.tongBaiTap || 0}`,
+        `Tổng bài nộp,${thongKe?.tongBaiNop || 0}`,
+        `Tổng lượt gọi AI,${thongKe?.tongYeuCauAi || (Array.isArray(dsAi) ? dsAi.length : 0)}`,
+        '',
+        'DANH SÁCH LỚP HỌC,MÃ MỜI,GIẢNG VIÊN',
+        ...(Array.isArray(dsLop) ? dsLop.map(l => `"${(l.tenLop || '').replace(/"/g, '""')}","${l.maMoi || ''}","${(l.tenGiaoVien || l.giaoVien?.hoTen || '').replace(/"/g, '""')}"`) : [])
+      ];
+
+      const csvContent = '\uFEFF' + lines.join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bao_cao_he_thong_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Lỗi xuất báo cáo:', err);
+    } finally {
+      setDangXuatBaoCao(false);
+    }
   };
 
   return (
@@ -76,10 +125,29 @@ export const ThanhDieuHuong = ({ onOpenModalTaoLop, onOpenModalThamGia }) => {
           </div>
         </div>
 
-        {/* Right Controls: Tham gia lớp, Thông báo, Avatar & Tên sinh viên */}
+        {/* Right Controls: Hành động theo vai trò, Thông báo, Avatar */}
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-          {/* + Tham gia lớp / Tạo lớp mới */}
-          {laGiaoVien ? (
+          {laAdmin ? (
+            <div className="flex items-center gap-2">
+              <Link
+                to="/quan-tri/nhat-ky-ai"
+                className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-xl transition active:scale-95 whitespace-nowrap"
+              >
+                <BarChart2 className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Phân tích dữ liệu</span>
+                <span className="sm:hidden">Phân tích</span>
+              </Link>
+              <button
+                onClick={handleXuatBaoCaoAdmin}
+                disabled={dangXuatBaoCao}
+                className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 disabled:opacity-60 rounded-xl transition shadow-sm shadow-purple-500/20 active:scale-95 whitespace-nowrap cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{dangXuatBaoCao ? 'Đang xuất...' : 'Xuất báo cáo'}</span>
+                <span className="sm:hidden">Báo cáo</span>
+              </button>
+            </div>
+          ) : laGiaoVien ? (
             <Link
               to="/giao-vien/tao-lop"
               className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition shadow-sm shadow-blue-500/20 active:scale-95 whitespace-nowrap"
