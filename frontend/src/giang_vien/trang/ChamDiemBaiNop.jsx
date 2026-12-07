@@ -147,8 +147,12 @@ export const ChamDiemBaiNop = () => {
           }
         };
         reader.readAsArrayBuffer(file);
+      } else if (/\.(pdf|doc|zip|rar|7z|png|jpg|jpeg)$/i.test(file.name)) {
+        // Không dùng readAsText cho tệp nhị phân để tránh sinh ký tự rác
+        setNoiDungFileGv('');
+        setDangDocFile(false);
       } else {
-        // Đọc text/code/pdf/doc
+        // Đọc text/code thuần (.txt, .java, .py, .js, .sql, .md, ...)
         const reader = new FileReader();
         reader.onload = (evt) => {
           const content = evt.target.result;
