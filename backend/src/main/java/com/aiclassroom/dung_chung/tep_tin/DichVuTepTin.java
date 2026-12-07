@@ -128,6 +128,7 @@ public class DichVuTepTin {
             if (tenTep.contains("?")) {
                 tenTep = tenTep.substring(0, tenTep.indexOf("?"));
             }
+            tenTep = java.net.URLDecoder.decode(tenTep, StandardCharsets.UTF_8);
 
             Path duongDanTepThucTe = this.duongDanLuuTru.resolve(tenTep).normalize();
             if (!Files.exists(duongDanTepThucTe) || !Files.isReadable(duongDanTepThucTe)) {
@@ -151,16 +152,41 @@ public class DichVuTepTin {
                 return trichXuatTextTuZip(duongDanTepThucTe);
             }
 
-            // 4. Các tệp mã nguồn và văn bản thuần
-            try {
-                return Files.readString(duongDanTepThucTe, StandardCharsets.UTF_8);
-            } catch (Exception ex) {
-                return Files.readString(duongDanTepThucTe, StandardCharsets.ISO_8859_1);
+            // 4. Bỏ qua tệp nhị phân không phải text thuần
+            if (tenLower.endsWith(".pdf") || tenLower.endsWith(".doc") || tenLower.endsWith(".xls")
+                    || tenLower.endsWith(".png") || tenLower.endsWith(".jpg") || tenLower.endsWith(".jpeg")
+                    || tenLower.endsWith(".gif") || tenLower.endsWith(".exe") || tenLower.endsWith(".class")) {
+                return "[Tệp đính kèm định dạng " + tenLower.substring(tenLower.lastIndexOf(".")) + " - không hỗ trợ trích xuất văn bản trực tiếp]";
             }
+
+            // 5. Các tệp mã nguồn và văn bản thuần
+            String content;
+            try {
+                content = Files.readString(duongDanTepThucTe, StandardCharsets.UTF_8);
+            } catch (Exception ex) {
+                content = Files.readString(duongDanTepThucTe, StandardCharsets.ISO_8859_1);
+            }
+            if (!laVanBanHopLe(content)) {
+                return "[Tệp đính kèm dạng nhị phân - không hỗ trợ trích xuất văn bản trực tiếp]";
+            }
+            return content;
         } catch (Exception e) {
             log.warn("Không thể đọc text từ tệp {}: {}", duongDanTep, e.getMessage());
         }
         return "";
+    }
+
+    private boolean laVanBanHopLe(String text) {
+        if (text == null || text.isEmpty()) return true;
+        int sampleLen = Math.min(text.length(), 1000);
+        int badChars = 0;
+        for (int i = 0; i < sampleLen; i++) {
+            char c = text.charAt(i);
+            if (c == '\0' || c == '\uFFFD' || (c < 32 && c != '\n' && c != '\r' && c != '\t')) {
+                badChars++;
+            }
+        }
+        return badChars * 10 < sampleLen; // Dưới 10% ký tự lỗi/điều khiển
     }
 
     private String trichXuatTextTuDocx(Path path) {
