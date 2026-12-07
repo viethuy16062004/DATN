@@ -23,6 +23,10 @@ export const ThanhBen = ({ onOpenModalThamGia }) => {
   const [danhSachLop, setDanhSachLop] = useState([]);
 
   useEffect(() => {
+    if (laAdmin) {
+      setDanhSachLop([]);
+      return;
+    }
     lopHocDichVu.layDanhSach().then(ds => {
       if (Array.isArray(ds) && ds.length > 0) {
         setDanhSachLop(ds.slice(0, 5).map((l, idx) => ({
@@ -36,7 +40,7 @@ export const ThanhBen = ({ onOpenModalThamGia }) => {
     }).catch(() => {
       setDanhSachLop([]);
     });
-  }, []);
+  }, [laAdmin]);
 
   // Menu cấu hình theo vai trò
   const studentNavItems = [
@@ -105,40 +109,42 @@ export const ThanhBen = ({ onOpenModalThamGia }) => {
             })}
           </div>
 
-          {/* Lớp Học Phụ Trách / Gần Đây */}
-          <div className="pt-2 border-t border-slate-100">
-            <div className="flex items-center justify-between px-3 pb-2 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              <span>{laGiaoVien ? 'Lớp bạn giảng dạy' : 'Lớp học gần đây'}</span>
-              {onOpenModalThamGia && !laGiaoVien && (
-                <button 
-                  onClick={onOpenModalThamGia}
-                  title="Tham gia lớp mới"
-                  className="p-1 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
-            <div className="space-y-1">
-              {danhSachLop.length > 0 ? (
-                danhSachLop.map((lop) => (
-                  <Link
-                    key={lop.id}
-                    to={laGiaoVien ? `/giao-vien/lop/${lop.id}` : `/sinh-vien/lop/${lop.id}`}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition truncate group"
+          {/* Lớp Học Phụ Trách / Gần Đây (Chỉ hiển thị cho Giảng viên & Sinh viên) */}
+          {!laAdmin && (
+            <div className="pt-2 border-t border-slate-100">
+              <div className="flex items-center justify-between px-3 pb-2 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                <span>{laGiaoVien ? 'Lớp bạn giảng dạy' : 'Lớp học gần đây'}</span>
+                {onOpenModalThamGia && !laGiaoVien && (
+                  <button 
+                    onClick={onOpenModalThamGia}
+                    title="Tham gia lớp mới"
+                    className="p-1 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition"
                   >
-                    <span className={`h-2 w-2 rounded-full shrink-0 ${lop.mau}`} />
-                    <span className="truncate group-hover:text-blue-600">{lop.ten}</span>
-                  </Link>
-                ))
-              ) : (
-                <div className="px-3 py-2 text-[11px] text-slate-400 italic">
-                  Chưa tham gia lớp nào
-                </div>
-              )}
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                {danhSachLop.length > 0 ? (
+                  danhSachLop.map((lop) => (
+                    <Link
+                      key={lop.id}
+                      to={laGiaoVien ? `/giao-vien/lop/${lop.id}` : `/sinh-vien/lop/${lop.id}`}
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition truncate group"
+                    >
+                      <span className={`h-2 w-2 rounded-full shrink-0 ${lop.mau}`} />
+                      <span className="truncate group-hover:text-blue-600">{lop.ten}</span>
+                    </Link>
+                  ))
+                ) : (
+                  <div className="px-3 py-2 text-[11px] text-slate-400 italic">
+                    Chưa tham gia lớp nào
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* AI Promo Card Box */}
           <div className="pt-2">
