@@ -49,6 +49,87 @@ public class DichVuAi {
 
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy");
 
+    /**
+     * Tổng hợp hồ sơ năng lực thực tế của từng sinh viên (điểm trung bình, mức năng lực,
+     * lịch sử nhận xét/lỗi sai gần đây, số bài đã nộp) để cá nhân hóa toàn bộ phản hồi AI.
+     */
+    private String xayDungHoSoNangLucCaNhan(NguoiDung nd) {
+        if (nd == null) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append("=== HỒ SƠ NĂNG LỰC CÁ NHÂN CỦA SINH VIÊN ===\n");
+        sb.append("- Họ tên: ").append(nd.getHoTen()).append("\n");
+
+        if (nd.getVaiTro() != VaiTro.SINH_VIEN) {
+            sb.append("- Vai trò: ").append(nd.getVaiTro()).append("\n");
+            return sb.toString();
+        }
+
+        try {
+            List<BaiNop> dsBaiNop = baiNopRepository.findBySinhVien(nd);
+            List<ChamDiem> dsChamDiem = dsBaiNop.isEmpty() ? List.of() : chamDiemRepository.findByBaiNopIn(dsBaiNop);
+
+            double tongQuy10 = 0.0;
+            int soBaiCoDiem = 0;
+            for (ChamDiem cd : dsChamDiem) {
+                if (cd.getDiemSo() != null) {
+                    double maxDiem = (cd.getBaiNop() != null && cd.getBaiNop().getBaiTap() != null && cd.getBaiNop().getBaiTap().getDiemToiDa() != null && cd.getBaiNop().getBaiTap().getDiemToiDa() > 0)
+                            ? cd.getBaiNop().getBaiTap().getDiemToiDa() : 10.0;
+                    tongQuy10 += (cd.getDiemSo() / maxDiem) * 10.0;
+                    soBaiCoDiem++;
+                }
+            }
+
+            String mucNangLuc;
+            String dinhHuongSuPham;
+            if (soBaiCoDiem == 0) {
+                mucNangLuc = "Chưa có dữ liệu điểm (Sinh viên mới / Chưa được chấm bài)";
+                dinhHuongSuPham = "Giải thích rõ ràng, mạch lạc từng bước, nêu ví dụ minh họa trực quan.";
+            } else {
+                double gpa = Math.round((tongQuy10 / soBaiCoDiem) * 10.0) / 10.0;
+                if (gpa < 5.0) {
+                    mucNangLuc = "Cần củng cố nền tảng (Điểm TB: " + gpa + "/10)";
+                    dinhHuongSuPham = "Giải thích chậm rãi từ kiến thức gốc, chia nhỏ bài toán thành các bước rất cụ thể, cảnh báo sớm lỗi cú pháp/logic cơ bản.";
+                } else if (gpa < 7.0) {
+                    mucNangLuc = "Trung bình - Đang tiến bộ (Điểm TB: " + gpa + "/10)";
+                    dinhHuongSuPham = "Nhắc kỹ cách chọn cấu trúc dữ liệu, xử lý ngoại lệ và kiểm thử các ca biên (edge cases) để nâng điểm.";
+                } else if (gpa < 8.5) {
+                    mucNangLuc = "Khá (Điểm TB: " + gpa + "/10)";
+                    dinhHuongSuPham = "Tập trung gợi mở tối ưu độ phức tạp thuật toán, Clean Code và xử lý triệt để các trường hợp đặc biệt.";
+                } else {
+                    mucNangLuc = "Giỏi / Xuất sắc (Điểm TB: " + gpa + "/10)";
+                    dinhHuongSuPham = "Đi thẳng vào tư duy kiến trúc nâng cao, tối ưu hiệu năng O(N)/bộ nhớ và các kỹ thuật mở rộng.";
+                }
+            }
+
+            sb.append("- Số bài đã nộp: ").append(dsBaiNop.size()).append(" bài (").append(soBaiCoDiem).append(" bài đã có điểm)\n");
+            sb.append("- Mức năng lực hiện tại: ").append(mucNangLuc).append("\n");
+            sb.append("- Phong cách sư phạm cần áp dụng cho bạn này: ").append(dinhHuongSuPham).append("\n");
+
+            if (!dsChamDiem.isEmpty()) {
+                sb.append("- Lịch sử kết quả & nhận xét gần đây:\n");
+                dsChamDiem.stream()
+                        .sorted((a, b) -> Long.compare(b.getId(), a.getId()))
+                        .limit(3)
+                        .forEach(cd -> {
+                            String tenBt = (cd.getBaiNop() != null && cd.getBaiNop().getBaiTap() != null)
+                                    ? cd.getBaiNop().getBaiTap().getTieuDe() : "Bài tập";
+                            Double maxD = (cd.getBaiNop() != null && cd.getBaiNop().getBaiTap() != null && cd.getBaiNop().getBaiTap().getDiemToiDa() != null)
+                                    ? cd.getBaiNop().getBaiTap().getDiemToiDa() : 10.0;
+                            String nx = (cd.getNhanXet() != null && !cd.getNhanXet().isBlank())
+                                    ? cd.getNhanXet().replaceAll("\\s+", " ").trim() : "Không có nhận xét";
+                            if (nx.length() > 180) nx = nx.substring(0, 180) + "...";
+                            sb.append("  + ").append(tenBt).append(": ").append(cd.getDiemSo()).append("/").append(maxD)
+                              .append(" | Nhận xét: ").append(nx).append("\n");
+                        });
+            }
+        } catch (Exception e) {
+            log.warn("Không thể tổng hợp hồ sơ năng lực cho {}: {}", nd.getHoTen(), e.getMessage());
+        }
+        return sb.toString();
+    }
+
     public AiPhanHoi uuTienBaiTap(AiUuTienYeuCau yeuCau) {
         NguoiDung nd = tienIchNguoiDung.layNguoiDungHienTai();
         List<LopHoc> dsLop;
@@ -162,6 +243,8 @@ public class DichVuAi {
         String tenLop = "Lớp học thông minh";
         Double diemToiDa = 10.0;
         Long baiTapId = yeuCau.getBaiTapId();
+        String tepDeBai = "";
+        String baiLamHienTai = "";
 
         if (baiTapId != null) {
             Optional<BaiTap> optBt = baiTapRepository.findById(baiTapId);
@@ -171,6 +254,19 @@ public class DichVuAi {
                 noiDung = bt.getNoiDung() != null ? bt.getNoiDung() : "";
                 tenLop = (bt.getLopHoc() != null) ? bt.getLopHoc().getTenLop() : tenLop;
                 diemToiDa = bt.getDiemToiDa();
+                if (bt.getTepDinhKem() != null && !bt.getTepDinhKem().isBlank()) {
+                    tepDeBai = dichVuTepTin.docNoiDungTextTuDuongDan(bt.getTepDinhKem());
+                }
+                Optional<BaiNop> optBn = baiNopRepository.findByBaiTapAndSinhVien(bt, nd);
+                if (optBn.isPresent()) {
+                    BaiNop bn = optBn.get();
+                    if (bn.getNoiDung() != null && !bn.getNoiDung().isBlank()) {
+                        baiLamHienTai += bn.getNoiDung() + "\n";
+                    }
+                    if (bn.getTepNop() != null && !bn.getTepNop().isBlank()) {
+                        baiLamHienTai += dichVuTepTin.docNoiDungTextTuDuongDan(bn.getTepNop());
+                    }
+                }
             }
         }
 
@@ -187,11 +283,14 @@ public class DichVuAi {
         // Làm sạch tiêu đề hiển thị
         String tieuDeChuan = tieuDe.replaceAll("^[#\\s]*Đề\\s*bài\\s*:\\s*", "").replaceAll("^[#\\s]*Bài\\s*tập\\s*:\\s*", "").trim();
 
-        // 1. Gọi Google Gemini AI thật
+        // 1. Gọi Google Gemini AI thật (cá nhân hóa theo năng lực từng sinh viên)
+        String hoSoNangLuc = xayDungHoSoNangLucCaNhan(nd);
         String promptHeThong = "Bạn là Giảng viên Đại học và Trợ lý AI Sư phạm cao cấp Khoa Công nghệ Thông tin.\n"
-                + "NGUYÊN TẮC BẮT BUỘC: Hướng dẫn tư duy, phân tích kiến trúc dữ liệu và các bước thực hiện tuần tự để sinh viên tự làm chủ kiến thức, TUYỆT ĐỐI KHÔNG GIẢI BÀI HỘ hoặc viết sẵn toàn bộ mã nguồn bài giải.\n"
+                + "NGUYÊN TẮC BẮT BUỘC:\n"
+                + "1. Cá nhân hóa sâu sắc theo HỒ SƠ NĂNG LỰC CÁ NHÂN của sinh viên đang hỏi (điều chỉnh độ chi tiết, ngôn ngữ giải thích và nhắc lại các lỗi sai trước đây nếu có; KHÔNG trả lời chung chung một khuôn mẫu cho mọi sinh viên).\n"
+                + "2. Hướng dẫn tư duy, phân tích kiến trúc dữ liệu và các bước thực hiện tuần tự để sinh viên tự làm chủ kiến thức, TUYỆT ĐỐI KHÔNG GIẢI BÀI HỘ hoặc viết sẵn toàn bộ mã nguồn bài giải.\n"
                 + "Hãy phân tích đề bài CỤ THỂ và định dạng câu trả lời theo đúng cấu trúc Markdown chuẩn:\n"
-                + "> Lộ trình tư duy thuật toán và phương pháp giải quyết tối ưu cho bài: **" + tieuDeChuan + "**.\n\n"
+                + "> Lộ trình tư duy thuật toán và phương pháp giải quyết tối ưu cho bài: **" + tieuDeChuan + "** (cá nhân hóa cho **" + nd.getHoTen() + "**).\n\n"
                 + "#### 📌 Bước 1: Phân Tích & Xác Định Input/Output\n"
                 + "- **Input**: ...\n"
                 + "- **Output**: ...\n\n"
@@ -204,10 +303,20 @@ public class DichVuAi {
                 + "- ...";
 
         StringBuilder userPrompt = new StringBuilder();
+        userPrompt.append(hoSoNangLuc).append("\n");
+        userPrompt.append("=== THÔNG TIN BÀI TẬP ===\n");
         userPrompt.append("Môn học: ").append(tenLop).append("\n");
         userPrompt.append("Tên bài tập: ").append(tieuDeChuan).append("\n");
         if (!noiDung.isBlank()) {
             userPrompt.append("Nội dung/Yêu cầu đề bài:\n").append(noiDung).append("\n");
+        }
+        if (!tepDeBai.isBlank()) {
+            String cut = tepDeBai.length() > 4000 ? tepDeBai.substring(0, 4000) + "\n...[còn tiếp]..." : tepDeBai;
+            userPrompt.append("Nội dung tệp đính kèm đề bài:\n").append(cut).append("\n");
+        }
+        if (!baiLamHienTai.isBlank()) {
+            String cut = baiLamHienTai.length() > 3500 ? baiLamHienTai.substring(0, 3500) + "\n...[còn tiếp]..." : baiLamHienTai;
+            userPrompt.append("Bài làm/Bản nháp hiện tại của sinh viên (hãy nhận xét hướng đi hiện tại và gợi ý bước tiếp theo):\n").append(cut).append("\n");
         }
         userPrompt.append("Thang điểm: ").append(diemToiDa).append("\n");
         if (yeuCau.getCauHoiThem() != null && !yeuCau.getCauHoiThem().isBlank()) {
@@ -813,14 +922,21 @@ public class DichVuAi {
 
     public Map<String, String> chatAi(AiChatYeuCau yeuCau) {
         NguoiDung nd = tienIchNguoiDung.layNguoiDungHienTai();
+        String hoSoNangLuc = xayDungHoSoNangLucCaNhan(nd);
         String promptHeThong = "Bạn là Trợ lý AI Sư phạm Khoa Công nghệ Thông tin trực tuyến 24/7 của AI Classroom. "
-                + "Bạn chuyên giải đáp thắc mắc về lập trình (Java, Spring Boot, React, JavaScript, C++, Python), giải thuật (Dijkstra, A*, Dynamic Programming, Đồ thị), cấu trúc dữ liệu, kiến trúc CSDL và phương pháp tự học một cách ân cần, súc tích, chuẩn xác và dễ hiểu.";
+                + "Bạn chuyên giải đáp thắc mắc về lập trình (Java, Spring Boot, React, JavaScript, C++, Python), giải thuật (Dijkstra, A*, Dynamic Programming, Đồ thị), cấu trúc dữ liệu, kiến trúc CSDL và phương pháp tự học một cách ân cần, súc tích, chuẩn xác và dễ hiểu.\n"
+                + "NGUYÊN TẮC CÁ NHÂN HÓA: Dựa vào HỒ SƠ NĂNG LỰC CÁ NHÂN của sinh viên bên dưới để điều chỉnh độ sâu giải thích, tốc độ dẫn dắt (theo phương pháp gợi mở Socratic) và nhắc nhở đúng điểm yếu/lỗi sai gần đây của sinh viên này; KHÔNG trả lời rập khuôn giống nhau cho mọi sinh viên.";
 
-        String userPrompt = (yeuCau.getNguCanh() != null && !yeuCau.getNguCanh().isBlank())
-                ? String.format("Ngữ cảnh: %s\nCâu hỏi của sinh viên (%s): %s", yeuCau.getNguCanh(), nd.getHoTen(), yeuCau.getTinNhan())
-                : String.format("Câu hỏi của sinh viên (%s): %s", nd.getHoTen(), yeuCau.getTinNhan());
+        StringBuilder userPrompt = new StringBuilder();
+        if (!hoSoNangLuc.isBlank()) {
+            userPrompt.append(hoSoNangLuc).append("\n");
+        }
+        if (yeuCau.getNguCanh() != null && !yeuCau.getNguCanh().isBlank()) {
+            userPrompt.append("Ngữ cảnh màn hình hiện tại: ").append(yeuCau.getNguCanh()).append("\n");
+        }
+        userPrompt.append("Câu hỏi của sinh viên (").append(nd.getHoTen()).append("): ").append(yeuCau.getTinNhan());
 
-        String geminiRes = geminiDichVu.goiGemini(promptHeThong, userPrompt);
+        String geminiRes = geminiDichVu.goiGemini(promptHeThong, userPrompt.toString());
         if (geminiRes == null || geminiRes.isBlank()) {
             geminiRes = xuLyHoiThoaiThongMinh(yeuCau.getTinNhan(), nd, yeuCau.getNguCanh());
         }
@@ -1065,8 +1181,11 @@ public class DichVuAi {
         String noiDungBaiNop = bn.getNoiDung() != null ? bn.getNoiDung() : "";
         String linkNop = bn.getTepNop() != null ? bn.getTepNop() : "";
         
-        // Nội dung đọc được từ file giáo viên gửi lên (nếu client chưa gửi, tự động đọc từ tệp đính kèm của bài tập)
+        // Nội dung đọc được từ file giáo viên gửi lên (loại bỏ dữ liệu nhị phân rác nếu client đọc nhầm)
         String fileGv = yeuCau.getNoiDungFileGiaoVien() != null ? yeuCau.getNoiDungFileGiaoVien().trim() : "";
+        if (!laVanBanSach(fileGv)) {
+            fileGv = "";
+        }
         String tenFileGv = yeuCau.getTenFileGiaoVien() != null ? yeuCau.getTenFileGiaoVien() : "";
         if (fileGv.isBlank() && bt.getTepDinhKem() != null && !bt.getTepDinhKem().isBlank()) {
             fileGv = dichVuTepTin.docNoiDungTextTuDuongDan(bt.getTepDinhKem());
@@ -1082,9 +1201,14 @@ public class DichVuAi {
             fileSv = dichVuTepTin.docNoiDungTextTuDuongDan(bn.getTepNop());
         }
         if (fileSv.isBlank() && yeuCau.getNoiDungFileSinhVien() != null && !yeuCau.getNoiDungFileSinhVien().isBlank()) {
-            fileSv = yeuCau.getNoiDungFileSinhVien().trim();
+            String svClient = yeuCau.getNoiDungFileSinhVien().trim();
+            if (laVanBanSach(svClient)) {
+                fileSv = svClient;
+            }
         }
         boolean coFileSinhVien = !fileSv.isBlank();
+        boolean trungKhopHoanToan = coFileGiaoVien && coFileSinhVien
+                && fileGv.replaceAll("\\s+", " ").trim().equals(fileSv.replaceAll("\\s+", " ").trim());
 
         String promptHeThong = "Bạn là Chuyên gia Khảo thí, Chấm thi & Cố vấn Sư phạm Đại học chuyên ngành Công nghệ Thông tin.\n"
                 + "NHIỆM VỤ TRỌNG TÂM: TỰ ĐỘNG ĐỌC VÀ ĐỐI CHIẾU GIỮA 2 FILE:\n"
@@ -1097,6 +1221,10 @@ public class DichVuAi {
                 + "- Soạn đoạn nhận xét sư phạm chi tiết, khách quan và mang tính xây dựng để giáo viên sử dụng chấm bài.";
 
         StringBuilder userPrompt = new StringBuilder();
+        String hoSoSv = xayDungHoSoNangLucCaNhan(bn.getSinhVien());
+        if (!hoSoSv.isBlank()) {
+            userPrompt.append(hoSoSv).append("\n");
+        }
         userPrompt.append("=== THÔNG TIN BÀI TẬP ===\n");
         userPrompt.append("- Môn học: ").append(bt.getLopHoc() != null ? bt.getLopHoc().getTenLop() : "Lớp học").append("\n");
         userPrompt.append("- Tiêu đề bài tập: ").append(bt.getTieuDe()).append("\n");
@@ -1120,6 +1248,9 @@ public class DichVuAi {
             String fileSvCut = fileSv.length() > 6000 ? fileSv.substring(0, 6000) + "\n...[nội dung bài làm còn tiếp]..." : fileSv;
             userPrompt.append("- Mã nguồn/Nội dung tệp sinh viên nộp:\n").append(fileSvCut).append("\n");
         }
+        if (trungKhopHoanToan) {
+            userPrompt.append("- LƯU Ý QUAN TRỌNG: Nội dung tệp bài nộp của sinh viên TRÙNG KHỚP HOÀN TOÀN 100% với tệp đáp án của giáo viên. Hãy chấm điểm tối đa (").append(diemToiDa).append("/").append(diemToiDa).append(") và KHÔNG bịa thêm lỗi sai.\n");
+        }
         if (yeuCau.getTieuChiBoSung() != null && !yeuCau.getTieuChiBoSung().isBlank()) {
             userPrompt.append("- Ghi chú riêng của Giảng viên: ").append(yeuCau.getTieuChiBoSung()).append("\n");
         }
@@ -1134,7 +1265,7 @@ public class DichVuAi {
         userPrompt.append("- [TC4: Phong cách lập trình & Clean Code]: [Điểm đạt]/[Điểm max] | [Nhận xét]\n\n");
         userPrompt.append("3. [ƯU ĐIỂM NỔI BẬT]:\n- ...\n- ...\n\n");
         userPrompt.append("4. [LỖI CỤ THỂ ĐỐI CHIẾU VỚI FILE ĐÁP ÁN/ĐỀ BÀI]:\n- ...\n- ...\n\n");
-        userPrompt.append("5. [NHẬN XÉT SƯ PHẠM GỬI SINH VIÊN]:\n(Viết đoạn văn ngắn gọn, khuyến khích và nêu rõ điểm cần sửa)\n\n");
+        userPrompt.append("5. [NHẬN XÉT SƯ PHẠM GỬI SINH VIÊN]:\n(BẮT BUỘC viết cá nhân hóa riêng cho bài làm của sinh viên ").append(bn.getSinhVien().getHoTen()).append(": nêu rõ tên hàm/phần bài làm đã thực hiện tốt, chỉ đích danh các lỗi sai hoặc phần còn thiếu trong bài nộp này, và đưa ra lời khuyên khắc phục cụ thể; TUYỆT ĐỐI KHÔNG viết chung chung khuôn mẫu)\n\n");
         userPrompt.append("6. [ĐÁNH GIÁ NĂNG LỰC SINH VIÊN]:\n- Điểm mạnh: ...\n- Lỗ hổng kiến thức cốt lõi: ...\n- Mức độ làm chủ: (Xuất sắc / Khá / Cần củng cố / Yếu)\n\n");
         userPrompt.append("7. [KẾ HOẠCH HỌC TẬP CÁ NHÂN HÓA]:\n(Lộ trình khắc phục cụ thể theo từng ngày: Ngày 1, Ngày 2, Ngày 3, bài tập rèn luyện đề xuất)");
 
@@ -1150,34 +1281,47 @@ public class DichVuAi {
                 bt, bn, fileGv, tenFileGv, fileSv, yeuCau.getTieuChiBoSung(), diemToiDa
         );
 
-        // Nếu Gemini thành công và trả về dữ liệu chuẩn, bóc tách và làm giàu kết quả
-        if (geminiRes != null && !geminiRes.isBlank() && geminiRes.contains("[ĐIỂM GỢI Ý]:")) {
+        // Nếu Gemini thành công và trả về dữ liệu, bóc tách linh hoạt bằng regex (hỗ trợ cả Markdown **...**)
+        if (geminiRes != null && !geminiRes.isBlank()) {
             try {
-                String scorePart = geminiRes.substring(geminiRes.indexOf("[ĐIỂM GỢI Ý]:") + 13).trim().split("[/\\n\\r ]")[0];
-                double geminiScore = Double.parseDouble(scorePart.replaceAll("[^0-9.]", ""));
-                if (geminiScore >= 0.0 && geminiScore <= diemToiDa) {
-                    phanHoi.put("diemGoiY", geminiScore);
+                java.util.regex.Matcher mScore = java.util.regex.Pattern
+                        .compile("\\[ĐIỂM GỢI Ý\\]\\s*:?\\*{0,2}\\s*([0-9]+(?:[.,][0-9]+)?)", java.util.regex.Pattern.CASE_INSENSITIVE)
+                        .matcher(geminiRes);
+                if (mScore.find()) {
+                    double geminiScore = Double.parseDouble(mScore.group(1).replace(",", "."));
+                    if (geminiScore >= 0.0 && geminiScore <= diemToiDa) {
+                        phanHoi.put("diemGoiY", Math.round(geminiScore * 10.0) / 10.0);
+                    }
                 }
             } catch (Exception ignored) {}
 
-            if (geminiRes.contains("[NHẬN XÉT SƯ PHẠM GỬI SINH VIÊN]:")) {
-                int start = geminiRes.indexOf("[NHẬN XÉT SƯ PHẠM GỬI SINH VIÊN]:") + 33;
-                int end = geminiRes.indexOf("[ĐÁNH GIÁ NĂNG LỰC SINH VIÊN]:", start);
-                if (end > start) {
-                    phanHoi.put("nhanXetGiaoVien", geminiRes.substring(start, end).trim());
+            String uuDiemText = trichXuatMucGemini(geminiRes, "ƯU ĐIỂM NỔI BẬT", "LỖI CỤ THỂ ĐỐI CHIẾU VỚI FILE ĐÁP ÁN/ĐỀ BÀI");
+            if (!uuDiemText.isBlank()) {
+                List<String> dsUu = tachDanhSachDong(uuDiemText);
+                if (!dsUu.isEmpty()) {
+                    phanHoi.put("uuDiem", dsUu);
                 }
             }
 
-            if (geminiRes.contains("[ĐÁNH GIÁ NĂNG LỰC SINH VIÊN]:")) {
-                int start = geminiRes.indexOf("[ĐÁNH GIÁ NĂNG LỰC SINH VIÊN]:") + 30;
-                int end = geminiRes.indexOf("[KẾ HOẠCH HỌC TẬP CÁ NHÂN HÓA]:", start);
-                if (end > start) {
-                    phanHoi.put("danhGiaNangLuc", geminiRes.substring(start, end).trim());
-                }
+            String loiSaiText = trichXuatMucGemini(geminiRes, "LỖI CỤ THỂ ĐỐI CHIẾU VỚI FILE ĐÁP ÁN/ĐỀ BÀI", "NHẬN XÉT SƯ PHẠM GỬI SINH VIÊN");
+            if (!loiSaiText.isBlank()) {
+                List<String> dsLoi = tachDanhSachDong(loiSaiText);
+                phanHoi.put("loiSaiCuThe", dsLoi);
             }
 
-            if (geminiRes.contains("[KẾ HOẠCH HỌC TẬP CÁ NHÂN HÓA]:")) {
-                phanHoi.put("keHoachHocTap", geminiRes.substring(geminiRes.indexOf("[KẾ HOẠCH HỌC TẬP CÁ NHÂN HÓA]:") + 31).trim());
+            String nxSuPham = trichXuatMucGemini(geminiRes, "NHẬN XÉT SƯ PHẠM GỬI SINH VIÊN", "ĐÁNH GIÁ NĂNG LỰC SINH VIÊN");
+            if (!nxSuPham.isBlank()) {
+                phanHoi.put("nhanXetGiaoVien", nxSuPham);
+            }
+
+            String danhGia = trichXuatMucGemini(geminiRes, "ĐÁNH GIÁ NĂNG LỰC SINH VIÊN", "KẾ HOẠCH HỌC TẬP CÁ NHÂN HÓA");
+            if (!danhGia.isBlank()) {
+                phanHoi.put("danhGiaNangLuc", danhGia);
+            }
+
+            String keHoach = trichXuatMucGemini(geminiRes, "KẾ HOẠCH HỌC TẬP CÁ NHÂN HÓA", null);
+            if (!keHoach.isBlank()) {
+                phanHoi.put("keHoachHocTap", keHoach);
             }
 
             phanHoi.put("nhanXetChiTiet", geminiRes);
@@ -1192,6 +1336,50 @@ public class DichVuAi {
         }
 
         return phanHoi;
+    }
+
+    private boolean laVanBanSach(String text) {
+        if (text == null || text.isBlank()) return false;
+        int len = Math.min(text.length(), 1000);
+        int bad = 0;
+        for (int i = 0; i < len; i++) {
+            char c = text.charAt(i);
+            if (c == '\0' || c == '\uFFFD' || (c < 32 && c != '\n' && c != '\r' && c != '\t')) {
+                bad++;
+            }
+        }
+        return bad * 10 < len;
+    }
+
+    private List<String> tachDanhSachDong(String text) {
+        List<String> res = new ArrayList<>();
+        for (String line : text.split("\\r?\\n")) {
+            String clean = line.replaceFirst("^[-*•\\d.)\\s]+", "").trim();
+            if (!clean.isBlank() && !clean.equals("...") && !clean.equalsIgnoreCase("Không có lỗi")) {
+                res.add(clean);
+            }
+        }
+        return res;
+    }
+
+    private String trichXuatMucGemini(String text, String startTag, String endTag) {
+        java.util.regex.Matcher mStart = java.util.regex.Pattern
+                .compile("\\[" + java.util.regex.Pattern.quote(startTag) + "\\]\\s*:?\\*{0,2}", java.util.regex.Pattern.CASE_INSENSITIVE)
+                .matcher(text);
+        if (!mStart.find()) {
+            return "";
+        }
+        int start = mStart.end();
+        int end = text.length();
+        if (endTag != null) {
+            java.util.regex.Matcher mEnd = java.util.regex.Pattern
+                    .compile("(?:\\d+\\.\\s*)?\\*{0,2}\\[" + java.util.regex.Pattern.quote(endTag) + "\\]", java.util.regex.Pattern.CASE_INSENSITIVE)
+                    .matcher(text);
+            if (mEnd.find(start)) {
+                end = mEnd.start();
+            }
+        }
+        return text.substring(start, end).trim();
     }
 
     /**
