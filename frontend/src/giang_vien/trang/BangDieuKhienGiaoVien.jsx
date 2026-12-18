@@ -77,19 +77,32 @@ export const BangDieuKhienGiaoVien = () => {
       setDanhSachBaiNop(dsBn || []);
       setDangTai(false);
 
-      // Phân tích AI chạy ngầm
+      // Tổng hợp báo cáo tổng quan toàn bộ các lớp đang giảng dạy
       if (dsLop && dsLop.length > 0) {
-        setDangTaiAi(true);
-        aiDichVu.phanTichLop(dsLop[0].id)
-          .then((aiRes) => {
-            if (aiRes) setAiBaoCao(aiRes);
-          })
-          .catch((e) => {
-            console.warn('Lỗi phân tích AI:', e);
-          })
-          .finally(() => {
-            setDangTaiAi(false);
-          });
+        const tongBaiNop = dsBaiNop.length;
+        const daCham = dsBaiNop.filter((bn) => bn.trangThai === 'DA_CHAM').length;
+        const choCham = tongBaiNop - daCham;
+        const dsDiem = dsBaiNop.map((bn) => bn.chamDiem?.diemSo).filter((d) => typeof d === 'number');
+        const diemTB = dsDiem.length > 0 ? (dsDiem.reduce((a, b) => a + b, 0) / dsDiem.length).toFixed(1) : 'Chưa có';
+        const tiLeCham = tongBaiNop > 0 ? Math.round((daCham / tongBaiNop) * 100) : 0;
+
+        setAiBaoCao({
+          tieuDe: `Báo cáo tổng quan toàn bộ ${dsLop.length} lớp học đang giảng dạy`,
+          noiDung: [
+            `#### 📈 Tổng Quan Toàn Bộ Hệ Thống Lớp Học`,
+            `- **Tổng số lớp phụ trách**: ${dsLop.length} lớp`,
+            `- **Tổng số bài tập đã giao**: ${dsBaiTap.length} bài`,
+            `- **Tình hình bài nộp**: ${tongBaiNop} bài nộp (${daCham} đã chấm - ${tiLeCham}%, ${choCham} chờ chấm)`,
+            `- **Điểm trung bình chung**: ${diemTB}${dsDiem.length > 0 ? ' / 10' : ''}`,
+          ].join('\n'),
+          danhSachGoiY: [
+            choCham > 0
+              ? `Ưu tiên chấm ${choCham} bài nộp đang chờ bằng AI Semantic Grading để sinh viên sớm nhận phản hồi.`
+              : 'Tất cả bài nộp hiện tại đã được chấm điểm đầy đủ.',
+            'Theo dõi các lớp có tỉ lệ nộp bài thấp để gửi thông báo nhắc nhở kịp thời.',
+            'Truy cập mục "Xem báo cáo đầy đủ" để phân tích chi tiết từng lớp bằng Gemini AI.',
+          ],
+        });
       }
     } catch (err) {
       console.error('Lỗi tải dashboard giáo viên:', err);
@@ -105,10 +118,30 @@ export const BangDieuKhienGiaoVien = () => {
     if (danhSachLop.length === 0) return;
     setDangTaiAi(true);
     try {
-      const aiRes = await aiDichVu.phanTichLop(danhSachLop[0].id);
-      if (aiRes) setAiBaoCao(aiRes);
-    } catch (e) {
-      console.error('Lỗi làm mới phân tích AI:', e);
+      const tongBaiNop = danhSachBaiNop.length;
+      const daCham = danhSachBaiNop.filter((bn) => bn.trangThai === 'DA_CHAM').length;
+      const choCham = tongBaiNop - daCham;
+      const dsDiem = danhSachBaiNop.map((bn) => bn.chamDiem?.diemSo).filter((d) => typeof d === 'number');
+      const diemTB = dsDiem.length > 0 ? (dsDiem.reduce((a, b) => a + b, 0) / dsDiem.length).toFixed(1) : 'Chưa có';
+      const tiLeCham = tongBaiNop > 0 ? Math.round((daCham / tongBaiNop) * 100) : 0;
+
+      setAiBaoCao({
+        tieuDe: `Báo cáo tổng quan toàn bộ ${danhSachLop.length} lớp học đang giảng dạy`,
+        noiDung: [
+          `#### 📈 Tổng Quan Toàn Bộ Hệ Thống Lớp Học`,
+          `- **Tổng số lớp phụ trách**: ${danhSachLop.length} lớp`,
+          `- **Tổng số bài tập đã giao**: ${danhSachBaiTap.length} bài`,
+          `- **Tình hình bài nộp**: ${tongBaiNop} bài nộp (${daCham} đã chấm - ${tiLeCham}%, ${choCham} chờ chấm)`,
+          `- **Điểm trung bình chung**: ${diemTB}${dsDiem.length > 0 ? ' / 10' : ''}`,
+        ].join('\n'),
+        danhSachGoiY: [
+          choCham > 0
+            ? `Ưu tiên chấm ${choCham} bài nộp đang chờ bằng AI Semantic Grading để sinh viên sớm nhận phản hồi.`
+            : 'Tất cả bài nộp hiện tại đã được chấm điểm đầy đủ.',
+          'Theo dõi các lớp có tỉ lệ nộp bài thấp để gửi thông báo nhắc nhở kịp thời.',
+          'Truy cập mục "Xem báo cáo đầy đủ" để phân tích chi tiết từng lớp bằng Gemini AI.',
+        ],
+      });
     } finally {
       setDangTaiAi(false);
     }
