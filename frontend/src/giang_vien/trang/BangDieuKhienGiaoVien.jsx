@@ -118,12 +118,25 @@ export const BangDieuKhienGiaoVien = () => {
     const lopThapNhat = xepHangLop.length > 1 ? xepHangLop[xepHangLop.length - 1] : null;
     const chenhLech = lopTotNhat && lopThapNhat ? (lopTotNhat.tb - lopThapNhat.tb).toFixed(1) : '0.0';
 
-    // 3. Tiến độ học tập: Hoàn thành, chưa nộp, nộp trễ, chờ chấm
+    // 3. Tiến độ học tập: Hoàn thành, chưa nộp, nộp trễ, chờ chấm theo bài tập & lớp
     const baiTapTheoLop = {};
     dsBaiTapData.forEach((bt) => {
       const lopId = bt.lopHoc?.id || bt.lopHocId;
       if (lopId) baiTapTheoLop[lopId] = (baiTapTheoLop[lopId] || 0) + 1;
     });
+    const baiNopTheoLop = {};
+    const choChamTheoBaiTap = {};
+    dsBaiNopData.forEach((bn) => {
+      const lopId = bn.baiTap?.lopHoc?.id || bn.baiTap?.lopHocId;
+      if (lopId) baiNopTheoLop[lopId] = (baiNopTheoLop[lopId] || 0) + 1;
+      if (bn.trangThai !== 'DA_CHAM') {
+        const key = `${bn.baiTap?.tieuDe || 'Bài tập'} (${bn.baiTap?.lopHoc?.tenLop || 'Lớp học'})`;
+        choChamTheoBaiTap[key] = (choChamTheoBaiTap[key] || 0) + 1;
+      }
+    });
+    const dsChoChamChiTiet = Object.entries(choChamTheoBaiTap).sort((a, b) => b[1] - a[1]);
+    const tongChoCham = dsChoChamChiTiet.reduce((s, [, c]) => s + c, 0);
+
     const tongKyVongNop = dsLopData.reduce((sum, l) => {
       const siSo = l.soLuongSinhVien || l.danhSachThanhVien?.length || 0;
       return sum + siSo * (baiTapTheoLop[l.id] || 0);
@@ -134,79 +147,87 @@ export const BangDieuKhienGiaoVien = () => {
       const nop = bn.ngayNop || bn.ngayTao;
       return han && nop && new Date(nop) > new Date(han);
     }).length;
-    const tongChoCham = dsBaiNopData.filter((bn) => bn.trangThai !== 'DA_CHAM').length;
+
+    const lopTyLeThap = dsLopData
+      .filter((l) => (baiTapTheoLop[l.id] || 0) > 0)
+      .map((l) => {
+        const siSo = l.soLuongSinhVien || l.danhSachThanhVien?.length || 1;
+        const kyVong = siSo * baiTapTheoLop[l.id];
+        const daNop = baiNopTheoLop[l.id] || 0;
+        return { tenLop: l.tenLop, tyLe: Math.min(100, Math.round((daNop / kyVong) * 100)) };
+      })
+      .filter((x) => x.tyLe < 50)
+      .sort((a, b) => a.tyLe - b.tyLe);
+    const lopChuaCoBaiTap = dsLopData.filter((l) => !baiTapTheoLop[l.id]).map((l) => l.tenLop);
 
     // 4. Cảnh báo sinh viên có kết quả thấp (< 5.0)
-    const svDiemThap = new Set(
-      baiDaCham.filter((bn) => bn.chamDiem.diemSo < 5).map((bn) => bn.sinhVien?.id || bn.sinhVienId).filter(Boolean)
-    ).size;
-
-    // Hiển thị ngay bản tóm tắt 3 phần từ số liệu thực
-    const tongQuanMacDinh = diemTBChung !== null
-      ? `Đánh giá tổng quan: Toàn bộ ${dsLopData.length} lớp đạt điểm trung bình ${diemTBChung}/10 (tỷ lệ đạt ${tyLeDat}%, chưa đạt ${tyLeChuaDat}%).${lopTotNhat ? ` Lớp tốt nhất là ${lopTotNhat.tenLop} (${lopTotNhat.tb}/10)` : ''}${lopThapNhat ? `, chênh lệch ${chenhLech} điểm so với ${lopThapNhat.tenLop} (${lopThapNhat.tb}/10).` : '.'}`
-      : `Đánh giá tổng quan: Đang quản lý ${dsLopData.length} lớp với ${dsBaiTapData.length} bài tập và ${dsBaiNopData.length} bài đã nộp.`;
-
-    const vanDeParts = [];
-    if (lopThapNhat && lopThapNhat.tb < 6.5) vanDeParts.push(`lớp ${lopThapNhat.tenLop} điểm TB thấp (${lopThapNhat.tb}/10)`);
-    if (svDiemThap > 0 || soChuaDat > 0) vanDeParts.push(`${svDiemThap || soChuaDat} sinh viên điểm dưới 5.0 cần hỗ trợ`);
-    if (soChuaNop > 0) vanDeParts.push(`${soChuaNop} lượt bài chưa nộp`);
-    if (soNopTre > 0) vanDeParts.push(`${soNopTre} bài nộp trễ`);
-    if (tongChoCham > 0) vanDeParts.push(`${tongChoCham} bài đang chờ chấm`);
-    const vanDeMacDinh = vanDeParts.length > 0
-      ? `Vấn đề cần chú ý: Ghi nhận ${vanDeParts.join(', ')}.`
-      : `Vấn đề cần chú ý: Tiến độ hoàn thành bài tập ổn định, chưa phát sinh tồn đọng hay sinh viên sa sút.`;
-
-    const deXuatParts = [];
-    if (tongChoCham > 0) deXuatParts.push(`ưu tiên chấm ${tongChoCham} bài nộp đang chờ`);
-    if (svDiemThap > 0 || soChuaDat > 0) deXuatParts.push(`hỗ trợ ôn tập cho nhóm sinh viên điểm thấp`);
-    if (soChuaNop > 0 || soNopTre > 0) deXuatParts.push(`nhắc nhở sinh viên hoàn thành đúng hạn`);
-    const deXuatMacDinh = deXuatParts.length > 0
-      ? `Đề xuất: Giảng viên nên ${deXuatParts.join(', ')}.`
-      : `Đề xuất: Tiếp tục duy trì nhịp độ giảng dạy và theo dõi tiến độ các lớp định kỳ.`;
-
-    setAiBaoCao({
-      tieuDe: `Phân tích tổng quan ${dsLopData.length} lớp học`,
-      danhSachGoiY: [tongQuanMacDinh, vanDeMacDinh, deXuatMacDinh],
-    });
-
-    // Gọi Gemini AI phân tích 5 nội dung chính và trình bày thành 3 phần ngắn gọn
-    setDangTaiAi(true);
-    try {
-      const prompt = [
-        `Dựa trên dữ liệu thực tế toàn bộ ${dsLopData.length} lớp học của giảng viên:`,
-        `1. Tình hình học tập: Điểm TB ${diemTBChung ?? 'chưa có'}/10, đạt ${tyLeDat}% (${soDat} bài), chưa đạt ${tyLeChuaDat}% (${soChuaDat} bài).`,
-        `2. Chất lượng lớp học: Lớp tốt nhất ${lopTotNhat ? `${lopTotNhat.tenLop} (${lopTotNhat.tb}/10)` : 'chưa có'}, lớp thấp nhất ${lopThapNhat ? `${lopThapNhat.tenLop} (${lopThapNhat.tb}/10)` : 'chưa có'}, chênh lệch ${chenhLech} điểm.`,
-        `3. Tiến độ học tập: ${dsBaiTapData.length} bài tập đã giao, ${dsBaiNopData.length} bài đã nộp, ước tính ${soChuaNop} lượt chưa nộp, ${soNopTre} bài nộp trễ, ${tongChoCham} bài chờ chấm.`,
-        `4. Cảnh báo sinh viên: ${svDiemThap} sinh viên có kết quả thấp (< 5.0).`,
-        `5. Dựa vào đúng các số liệu thực tế ở trên, hãy viết đúng 3 dòng nhận xét ngắn gọn bằng tiếng Việt (không dùng markdown, không viết dấu ba chấm, mỗi dòng 1-2 câu đầy đủ thông tin và số liệu):`,
-        `Đánh giá tổng quan: <nhận xét chung về điểm TB, tỷ lệ đạt và lớp tốt nhất/thấp nhất>`,
-        `Vấn đề cần chú ý: <chỉ rõ lớp điểm thấp, số sinh viên cần hỗ trợ và số bài chưa nộp/nộp trễ/chờ chấm>`,
-        `Đề xuất: <việc giảng viên cần ưu tiên thực hiện ngay>`,
-      ].join('\n');
-
-      const aiRes = await aiDichVu.chat(prompt, 'Phân tích chất lượng giảng dạy tổng quan toàn bộ lớp học');
-      const rawText = aiRes?.traLoi || aiRes?.noiDung || '';
-      if (rawText) {
-        const lines = rawText
-          .split(/\n+/)
-          .map((l) => l.replace(/^[-*\d.)\s]+/, '').replace(/\*\*/g, '').trim())
-          .filter(Boolean);
-        const isValidLine = (s) => Boolean(s && s.length > 30 && !s.includes('...') && !s.includes('<'));
-        const dg = lines.find((l) => l.toLowerCase().startsWith('đánh giá tổng quan'));
-        const vd = lines.find((l) => l.toLowerCase().startsWith('vấn đề cần chú ý'));
-        const dx = lines.find((l) => l.toLowerCase().startsWith('đề xuất'));
-        if (isValidLine(dg) && isValidLine(vd) && isValidLine(dx)) {
-          setAiBaoCao({
-            tieuDe: `Phân tích tổng quan ${dsLopData.length} lớp học (Gemini AI)`,
-            danhSachGoiY: [dg, vd, dx],
-          });
+    const mapSvYeu = new Map();
+    baiDaCham.forEach((bn) => {
+      if (bn.chamDiem.diemSo < 5 && bn.sinhVien) {
+        const idSv = bn.sinhVien.id || bn.sinhVien.email || bn.sinhVien.hoTen;
+        if (!mapSvYeu.has(idSv)) {
+          mapSvYeu.set(idSv, `${bn.sinhVien.hoTen || 'Sinh viên'} (${bn.chamDiem.diemSo}đ)`);
         }
       }
-    } catch (e) {
-      console.warn('Dùng phân tích tổng hợp cục bộ do AI bận:', e);
-    } finally {
-      setDangTaiAi(false);
-    }
+    });
+    const dsSvYeu = Array.from(mapSvYeu.values());
+
+    // 5. Tổng hợp 4 chỉ số chi tiết + 3 kết luận & giải pháp thực tế
+    const chiTietPhanTich = [
+      {
+        tieuDe: '1. Tình hình học tập',
+        noiDung: diemTBChung !== null
+          ? `Điểm TB: ${diemTBChung}/10 • Đạt (>=5đ): ${tyLeDat}% (${soDat} bài) • Chưa đạt: ${tyLeChuaDat}% (${soChuaDat} bài).`
+          : `Đã giao ${dsBaiTapData.length} bài tập, nhận ${dsBaiNopData.length} bài nộp (chưa có bài được chấm điểm).`,
+      },
+      {
+        tieuDe: '2. Chất lượng lớp học',
+        noiDung: lopTotNhat
+          ? `Tốt nhất: ${lopTotNhat.tenLop} (${lopTotNhat.tb}/10)${lopThapNhat ? ` • Thấp nhất: ${lopThapNhat.tenLop} (${lopThapNhat.tb}/10) • Chênh lệch: ${chenhLech}đ` : ''}.`
+          : `Chưa đủ dữ liệu điểm chấm để xếp hạng chênh lệch giữa ${dsLopData.length} lớp.`,
+      },
+      {
+        tieuDe: '3. Tiến độ học tập',
+        noiDung: `Đã nộp: ${dsBaiNopData.length} bài • Chưa nộp (ước tính): ${soChuaNop} lượt • Nộp trễ: ${soNopTre} bài • Chờ chấm: ${tongChoCham} bài.`,
+      },
+      {
+        tieuDe: '4. Cảnh báo sinh viên & lớp yếu',
+        noiDung: dsSvYeu.length > 0
+          ? `${dsSvYeu.length} SV dưới 5.0: ${dsSvYeu.slice(0, 3).join(', ')}${dsSvYeu.length > 3 ? '...' : ''}.`
+          : lopTyLeThap.length > 0
+            ? `Chưa có SV dưới 5.0, nhưng ${lopTyLeThap.length} lớp nộp <50%: ${lopTyLeThap.slice(0, 2).map((x) => `${x.tenLop} (${x.tyLe}%)`).join(', ')}.`
+            : 'Chưa ghi nhận sinh viên điểm thấp (<5.0) hay lớp có tỷ lệ nộp bài bất thường.',
+      },
+    ];
+
+    const danhGiaTongQuan = diemTBChung !== null
+      ? `Đánh giá tổng quan: Toàn bộ ${dsLopData.length} lớp đạt điểm trung bình ${diemTBChung}/10 với tỷ lệ đạt ${tyLeDat}%. ${Number(chenhLech) >= 2 ? `Chất lượng giữa các lớp còn chênh lệch khá rõ (${chenhLech} điểm giữa ${lopTotNhat?.tenLop} và ${lopThapNhat?.tenLop}).` : 'Chất lượng học tập giữa các lớp nhìn chung tương đối đồng đều.'}`
+      : `Đánh giá tổng quan: Hệ thống đang quản lý ${dsLopData.length} lớp với ${dsBaiTapData.length} bài tập và ${dsBaiNopData.length} bài nộp; cần hoàn tất chấm điểm để đánh giá phổ điểm chính xác.`;
+
+    const vanDeParts = [];
+    if (tongChoCham > 0) vanDeParts.push(`còn ${tongChoCham} bài nộp chờ chấm (${dsChoChamChiTiet.slice(0, 2).map(([k, v]) => `${k}: ${v} bài`).join('; ')})`);
+    if (lopTyLeThap.length > 0) vanDeParts.push(`${lopTyLeThap.length} lớp tỷ lệ nộp thấp (${lopTyLeThap.slice(0, 2).map((x) => `${x.tenLop} ${x.tyLe}%`).join(', ')})`);
+    if (dsSvYeu.length > 0) vanDeParts.push(`${dsSvYeu.length} sinh viên điểm dưới 5.0 (${dsSvYeu.slice(0, 2).join(', ')})`);
+    if (soNopTre > 0) vanDeParts.push(`${soNopTre} bài nộp trễ hạn`);
+    if (lopChuaCoBaiTap.length > 0) vanDeParts.push(`${lopChuaCoBaiTap.length} lớp chưa giao bài tập (${lopChuaCoBaiTap.slice(0, 2).join(', ')})`);
+    const vanDeCanChuY = vanDeParts.length > 0
+      ? `Vấn đề cần chú ý: Hiện ${vanDeParts.join('; ')}.`
+      : `Vấn đề cần chú ý: Các lớp đều duy trì tiến độ tốt, chưa phát sinh bài tồn đọng hay sinh viên sa sút.`;
+
+    const deXuatParts = [];
+    if (tongChoCham > 0) deXuatParts.push(`vào chấm ngay ${tongChoCham} bài chờ bằng AI Semantic Grading (${dsChoChamChiTiet[0]?.[0]})`);
+    if (dsSvYeu.length > 0) deXuatParts.push(`gửi nhận xét chi tiết và ôn tập riêng cho nhóm SV dưới 5.0 (${dsSvYeu.slice(0, 2).join(', ')})`);
+    if (lopTyLeThap.length > 0) deXuatParts.push(`nhắc nhở hạn nộp tại ${lopTyLeThap.slice(0, 2).map((x) => x.tenLop).join(', ')}`);
+    if (lopChuaCoBaiTap.length > 0) deXuatParts.push(`tạo bài tập mới cho ${lopChuaCoBaiTap.slice(0, 2).join(', ')}`);
+    const deXuatGiaiPhap = deXuatParts.length > 0
+      ? `Đề xuất giải pháp thực tế: Giảng viên nên ưu tiên ${deXuatParts.join('; ')}.`
+      : `Đề xuất giải pháp thực tế: Tiếp tục duy trì nhịp độ giao bài định kỳ và sử dụng AI Phân tích lớp để theo dõi từng tuần.`;
+
+    setAiBaoCao({
+      tieuDe: `Báo cáo phân tích tổng hợp ${dsLopData.length} lớp học`,
+      chiTietPhanTich,
+      danhSachGoiY: [danhGiaTongQuan, vanDeCanChuY, deXuatGiaiPhap],
+    });
   };
 
   useEffect(() => {
@@ -532,10 +553,21 @@ export const BangDieuKhienGiaoVien = () => {
                   </Link>
                 </div>
 
+                {aiBaoCao.chiTietPhanTich && aiBaoCao.chiTietPhanTich.length > 0 && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10 }}>
+                    {aiBaoCao.chiTietPhanTich.map((muc, idx) => (
+                      <div key={idx} style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '10px 12px' }}>
+                        <div style={{ fontSize: 12, fontWeight: 800, color: '#1e40af', marginBottom: 4 }}>{muc.tieuDe}</div>
+                        <div style={{ fontSize: 12.5, color: '#334155', lineHeight: 1.45 }}>{muc.noiDung}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
                 {aiBaoCao.danhSachGoiY && aiBaoCao.danhSachGoiY.length > 0 && (
                   <div className="gvd-ai-suggestions">
                     <div style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', color: '#475569', letterSpacing: 0.5, marginBottom: 8 }}>
-                      Đề xuất sư phạm từ Trợ lý AI:
+                      5. Đánh giá tổng quan & Đề xuất giải pháp thực tế:
                     </div>
                     <div className="gvd-ai-sug-list">
                       {aiBaoCao.danhSachGoiY.map((gy, idx) => (
