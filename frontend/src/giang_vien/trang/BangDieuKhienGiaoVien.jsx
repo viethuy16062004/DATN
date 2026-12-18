@@ -79,43 +79,58 @@ export const BangDieuKhienGiaoVien = () => {
 
       // Tổng hợp đề xuất sư phạm thực tế từ toàn bộ các lớp đang giảng dạy
       if (dsLop && dsLop.length > 0) {
-        const choChamTheoLop = {};
+        const choChamTheoBaiTap = {};
         const baiTapTheoLop = {};
+        const baiNopTheoLop = {};
         dsBaiTap.forEach((bt) => {
           const lopId = bt.lopHoc?.id || bt.lopHocId;
           if (lopId) baiTapTheoLop[lopId] = (baiTapTheoLop[lopId] || 0) + 1;
         });
         dsBaiNop.forEach((bn) => {
+          const lopId = bn.baiTap?.lopHoc?.id || bn.baiTap?.lopHocId;
+          if (lopId) baiNopTheoLop[lopId] = (baiNopTheoLop[lopId] || 0) + 1;
           if (bn.trangThai !== 'DA_CHAM') {
-            const tenLop = bn.baiTap?.lopHoc?.tenLop || 'Lớp chưa xác định';
-            choChamTheoLop[tenLop] = (choChamTheoLop[tenLop] || 0) + 1;
+            const tenBt = bn.baiTap?.tieuDe || 'Bài tập';
+            const tenLop = bn.baiTap?.lopHoc?.tenLop || 'Lớp học';
+            const key = `${tenBt} (${tenLop})`;
+            choChamTheoBaiTap[key] = (choChamTheoBaiTap[key] || 0) + 1;
           }
         });
 
-        const dsChoCham = Object.entries(choChamTheoLop);
+        const dsChoCham = Object.entries(choChamTheoBaiTap).sort((a, b) => b[1] - a[1]);
         const tongChoCham = dsChoCham.reduce((s, [, c]) => s + c, 0);
+        const lopTyLeThap = dsLop
+          .filter((l) => (baiTapTheoLop[l.id] || 0) > 0)
+          .map((l) => {
+            const siSo = l.soLuongSinhVien || l.danhSachThanhVien?.length || 1;
+            const kyVong = siSo * baiTapTheoLop[l.id];
+            const daNop = baiNopTheoLop[l.id] || 0;
+            const tyLe = Math.min(100, Math.round((daNop / kyVong) * 100));
+            return { tenLop: l.tenLop, tyLe };
+          })
+          .filter((x) => x.tyLe < 50)
+          .sort((a, b) => a.tyLe - b.tyLe);
         const lopChuaCoBaiTap = dsLop.filter((l) => !baiTapTheoLop[l.id]).map((l) => l.tenLop);
-        const now = new Date();
-        const sapHetHan = dsBaiTap.filter((bt) => bt.hanNop && new Date(bt.hanNop) > now && (new Date(bt.hanNop) - now) <= 3 * 86400000);
 
         const goiYThucTe = [];
         if (tongChoCham > 0) {
-          const chiTiet = dsChoCham.slice(0, 3).map(([ten, sl]) => `${ten} (${sl} bài)`).join(', ');
-          goiYThucTe.push(`Cần chấm ${tongChoCham} bài nộp đang chờ tại: ${chiTiet}${dsChoCham.length > 3 ? ` và ${dsChoCham.length - 3} lớp khác` : ''}.`);
+          const chiTiet = dsChoCham.slice(0, 3).map(([ten, sl]) => `${ten}: ${sl} bài`).join('; ');
+          goiYThucTe.push(`Bài tập cần chấm gấp (${tongChoCham} bài chờ): ${chiTiet}${dsChoCham.length > 3 ? ` và ${dsChoCham.length - 3} bài khác` : ''}.`);
         } else {
           goiYThucTe.push(`Tất cả ${dsBaiNop.length} bài nộp trên ${dsLop.length} lớp đã được chấm điểm đầy đủ.`);
         }
 
-        if (lopChuaCoBaiTap.length > 0) {
-          goiYThucTe.push(`Có ${lopChuaCoBaiTap.length} lớp chưa giao bài tập: ${lopChuaCoBaiTap.slice(0, 3).join(', ')}${lopChuaCoBaiTap.length > 3 ? '...' : ''}.`);
+        if (lopTyLeThap.length > 0) {
+          const chiTietThap = lopTyLeThap.slice(0, 3).map((x) => `${x.tenLop} (${x.tyLe}%)`).join(', ');
+          goiYThucTe.push(`Lớp có tỷ lệ nộp bài thấp (<50%): ${chiTietThap}${lopTyLeThap.length > 3 ? ` và ${lopTyLeThap.length - 3} lớp khác` : ''}.`);
         } else {
-          goiYThucTe.push(`Cả ${dsLop.length} lớp phụ trách đều đã có bài tập (${dsBaiTap.length} bài).`);
+          goiYThucTe.push(`Các lớp đã giao bài tập đều đạt tỷ lệ nộp bài từ 50% trở lên.`);
         }
 
-        if (sapHetHan.length > 0) {
-          goiYThucTe.push(`Có ${sapHetHan.length} bài tập sắp hết hạn trong 3 ngày tới: ${sapHetHan.slice(0, 2).map((b) => b.tieuDe).join(', ')}.`);
+        if (lopChuaCoBaiTap.length > 0) {
+          goiYThucTe.push(`Lớp chưa giao bài tập (${lopChuaCoBaiTap.length} lớp): ${lopChuaCoBaiTap.slice(0, 3).join(', ')}${lopChuaCoBaiTap.length > 3 ? '...' : ''}.`);
         } else {
-          goiYThucTe.push(`Tổng hợp ${dsLop.length} lớp: ${dsBaiTap.length} bài tập đã giao, ${dsBaiNop.length} bài đã nộp.`);
+          goiYThucTe.push(`Cả ${dsLop.length} lớp phụ trách đều đã có bài tập (${dsBaiTap.length} bài).`);
         }
 
         setAiBaoCao({
