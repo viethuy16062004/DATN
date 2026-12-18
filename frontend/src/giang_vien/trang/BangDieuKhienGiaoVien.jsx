@@ -77,31 +77,50 @@ export const BangDieuKhienGiaoVien = () => {
       setDanhSachBaiNop(dsBn || []);
       setDangTai(false);
 
-      // Tổng hợp báo cáo tổng quan toàn bộ các lớp đang giảng dạy
+      // Tổng hợp đề xuất sư phạm thực tế từ toàn bộ các lớp đang giảng dạy
       if (dsLop && dsLop.length > 0) {
-        const tongBaiNop = dsBaiNop.length;
-        const daCham = dsBaiNop.filter((bn) => bn.trangThai === 'DA_CHAM').length;
-        const choCham = tongBaiNop - daCham;
-        const dsDiem = dsBaiNop.map((bn) => bn.chamDiem?.diemSo).filter((d) => typeof d === 'number');
-        const diemTB = dsDiem.length > 0 ? (dsDiem.reduce((a, b) => a + b, 0) / dsDiem.length).toFixed(1) : 'Chưa có';
-        const tiLeCham = tongBaiNop > 0 ? Math.round((daCham / tongBaiNop) * 100) : 0;
+        const choChamTheoLop = {};
+        const baiTapTheoLop = {};
+        dsBaiTap.forEach((bt) => {
+          const lopId = bt.lopHoc?.id || bt.lopHocId;
+          if (lopId) baiTapTheoLop[lopId] = (baiTapTheoLop[lopId] || 0) + 1;
+        });
+        dsBaiNop.forEach((bn) => {
+          if (bn.trangThai !== 'DA_CHAM') {
+            const tenLop = bn.baiTap?.lopHoc?.tenLop || 'Lớp chưa xác định';
+            choChamTheoLop[tenLop] = (choChamTheoLop[tenLop] || 0) + 1;
+          }
+        });
+
+        const dsChoCham = Object.entries(choChamTheoLop);
+        const tongChoCham = dsChoCham.reduce((s, [, c]) => s + c, 0);
+        const lopChuaCoBaiTap = dsLop.filter((l) => !baiTapTheoLop[l.id]).map((l) => l.tenLop);
+        const now = new Date();
+        const sapHetHan = dsBaiTap.filter((bt) => bt.hanNop && new Date(bt.hanNop) > now && (new Date(bt.hanNop) - now) <= 3 * 86400000);
+
+        const goiYThucTe = [];
+        if (tongChoCham > 0) {
+          const chiTiet = dsChoCham.slice(0, 3).map(([ten, sl]) => `${ten} (${sl} bài)`).join(', ');
+          goiYThucTe.push(`Cần chấm ${tongChoCham} bài nộp đang chờ tại: ${chiTiet}${dsChoCham.length > 3 ? ` và ${dsChoCham.length - 3} lớp khác` : ''}.`);
+        } else {
+          goiYThucTe.push(`Tất cả ${dsBaiNop.length} bài nộp trên ${dsLop.length} lớp đã được chấm điểm đầy đủ.`);
+        }
+
+        if (lopChuaCoBaiTap.length > 0) {
+          goiYThucTe.push(`Có ${lopChuaCoBaiTap.length} lớp chưa giao bài tập: ${lopChuaCoBaiTap.slice(0, 3).join(', ')}${lopChuaCoBaiTap.length > 3 ? '...' : ''}.`);
+        } else {
+          goiYThucTe.push(`Cả ${dsLop.length} lớp phụ trách đều đã có bài tập (${dsBaiTap.length} bài).`);
+        }
+
+        if (sapHetHan.length > 0) {
+          goiYThucTe.push(`Có ${sapHetHan.length} bài tập sắp hết hạn trong 3 ngày tới: ${sapHetHan.slice(0, 2).map((b) => b.tieuDe).join(', ')}.`);
+        } else {
+          goiYThucTe.push(`Tổng hợp ${dsLop.length} lớp: ${dsBaiTap.length} bài tập đã giao, ${dsBaiNop.length} bài đã nộp.`);
+        }
 
         setAiBaoCao({
-          tieuDe: `Báo cáo tổng quan toàn bộ ${dsLop.length} lớp học đang giảng dạy`,
-          noiDung: [
-            `#### 📈 Tổng Quan Toàn Bộ Hệ Thống Lớp Học`,
-            `- **Tổng số lớp phụ trách**: ${dsLop.length} lớp`,
-            `- **Tổng số bài tập đã giao**: ${dsBaiTap.length} bài`,
-            `- **Tình hình bài nộp**: ${tongBaiNop} bài nộp (${daCham} đã chấm - ${tiLeCham}%, ${choCham} chờ chấm)`,
-            `- **Điểm trung bình chung**: ${diemTB}${dsDiem.length > 0 ? ' / 10' : ''}`,
-          ].join('\n'),
-          danhSachGoiY: [
-            choCham > 0
-              ? `Ưu tiên chấm ${choCham} bài nộp đang chờ bằng AI Semantic Grading để sinh viên sớm nhận phản hồi.`
-              : 'Tất cả bài nộp hiện tại đã được chấm điểm đầy đủ.',
-            'Theo dõi các lớp có tỉ lệ nộp bài thấp để gửi thông báo nhắc nhở kịp thời.',
-            'Truy cập mục "Xem báo cáo đầy đủ" để phân tích chi tiết từng lớp bằng Gemini AI.',
-          ],
+          tieuDe: `Đề xuất sư phạm tổng hợp (${dsLop.length} lớp học)`,
+          danhSachGoiY: goiYThucTe,
         });
       }
     } catch (err) {
@@ -462,50 +481,6 @@ export const BangDieuKhienGiaoVien = () => {
                   </Link>
                 </div>
 
-                <div className="gvd-ai-summary-text" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {String(aiBaoCao.noiDung || '')
-                    .replace(/```[\s\S]*?```/g, '')
-                    .split(/\n+|(?=#{2,4}\s)|(?=\s-\s\*\*)/)
-                    .map((line) => line.trim())
-                    .filter(Boolean)
-                    .slice(0, 8)
-                    .map((line, idx) => {
-                      const isHeading = /^#{1,4}\s*/.test(line);
-                      const isBullet = /^[-*]\s+/.test(line);
-                      const clean = line.replace(/^#{1,4}\s*/, '').replace(/^[-*]\s+/, '').replace(/`/g, '');
-                      const parts = clean.split(/(\*\*[^*]+\*\*)/g);
-                      const rendered = parts.map((part, i) =>
-                        part.startsWith('**') && part.endsWith('**') ? (
-                          <strong key={i} style={{ color: '#0f172a', fontWeight: 700 }}>
-                            {part.slice(2, -2)}
-                          </strong>
-                        ) : (
-                          <span key={i}>{part}</span>
-                        )
-                      );
-                      if (isHeading) {
-                        return (
-                          <div key={idx} style={{ fontSize: 13, fontWeight: 700, color: '#1e293b', marginTop: idx === 0 ? 0 : 4 }}>
-                            {rendered}
-                          </div>
-                        );
-                      }
-                      if (isBullet) {
-                        return (
-                          <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, paddingLeft: 4, fontSize: 13, color: '#334155', lineHeight: 1.5 }}>
-                            <span style={{ color: '#3b82f6', fontWeight: 700 }}>•</span>
-                            <div>{rendered}</div>
-                          </div>
-                        );
-                      }
-                      return (
-                        <div key={idx} style={{ fontSize: 13, color: '#334155', lineHeight: 1.5 }}>
-                          {rendered}
-                        </div>
-                      );
-                    })}
-                </div>
-
                 {aiBaoCao.danhSachGoiY && aiBaoCao.danhSachGoiY.length > 0 && (
                   <div className="gvd-ai-suggestions">
                     <div style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', color: '#475569', letterSpacing: 0.5, marginBottom: 8 }}>
@@ -737,82 +712,6 @@ export const BangDieuKhienGiaoVien = () => {
 
         {/* RIGHT COLUMN: SIDEBAR WIDGETS (4 COLS) */}
         <div className="gvd-right">
-          {/* WIDGET 1: TIẾN ĐỘ CHẤM ĐIỂM HỆ THỐNG */}
-          <div className="gvd-widget">
-            <div className="gvd-whd">
-              <div className="gvd-wtit">
-                <BarChart3 size={16} style={{ color: '#2563eb' }} />
-                <h3>Tiến độ chấm điểm</h3>
-              </div>
-              <span className="gvd-wbadge-active">Hoạt động</span>
-            </div>
-
-            <div className="gvd-progov">
-              <div className="gvd-pcirc">
-                <svg width="92" height="92" viewBox="0 0 92 92" style={{ transform: 'rotate(-90deg)' }}>
-                  <circle
-                    cx="46"
-                    cy="46"
-                    r="34"
-                    fill="none"
-                    stroke="#f1f5f9"
-                    strokeWidth="8"
-                  />
-                  <circle
-                    cx="46"
-                    cy="46"
-                    r="34"
-                    fill="none"
-                    stroke="#2563eb"
-                    strokeWidth="8"
-                    strokeLinecap="round"
-                    strokeDasharray={circumference}
-                    strokeDashoffset={circumference * (1 - tyLeChamDiem / 100)}
-                    style={{ transition: 'stroke-dashoffset 0.6s ease' }}
-                  />
-                </svg>
-                <div className="gvd-pinr">
-                  <span className="gvd-ppct">{tyLeChamDiem}%</span>
-                  <span className="gvd-plbl2">Đã chấm</span>
-                </div>
-              </div>
-
-              <div className="gvd-pstats">
-                <div className="gvd-pst">
-                  <span className="gvd-pdot" style={{ background: '#3b82f6' }} />
-                  <span className="gvd-plbls">Lớp học:</span>
-                  <span className="gvd-pval">{danhSachLop.length} lớp</span>
-                </div>
-                <div className="gvd-pst">
-                  <span className="gvd-pdot" style={{ background: '#10b981' }} />
-                  <span className="gvd-plbls">Tổng bài nộp:</span>
-                  <span className="gvd-pval">{danhSachBaiNop.length} bài</span>
-                </div>
-                <div className="gvd-pst">
-                  <span className="gvd-pdot" style={{ background: '#059669' }} />
-                  <span className="gvd-plbls">Đã chấm:</span>
-                  <span className="gvd-pval">{baiDaCham.length} bài</span>
-                </div>
-                <div className="gvd-pst">
-                  <span className="gvd-pdot" style={{ background: '#f59e0b' }} />
-                  <span className="gvd-plbls">Chờ chấm:</span>
-                  <span className="gvd-pval" style={{ color: baiChuaCham.length > 0 ? '#b45309' : '#0f172a' }}>
-                    {baiChuaCham.length} bài
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="gvd-prog-advice">
-              <CheckCircle2 size={13} style={{ color: '#10b981', flexShrink: 0, marginTop: 2 }} />
-              <span>
-                {baiChuaCham.length > 0
-                  ? `Còn ${baiChuaCham.length} bài nộp cần đánh giá. Trợ lý AI sẵn sàng chấm tự động!`
-                  : 'Xuất sắc! Tất cả bài nộp của sinh viên đã được chấm điểm đầy đủ.'}
-              </span>
-            </div>
-          </div>
-
           {/* WIDGET 2: LỊCH THÁNG & HẠN NỘP BÀI TẬP */}
           <div className="gvd-widget">
             <div className="gvd-whd">
