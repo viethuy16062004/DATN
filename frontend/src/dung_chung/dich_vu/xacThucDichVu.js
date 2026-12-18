@@ -11,6 +11,11 @@ export const xacThucDichVu = {
     return res.data;
   },
 
+  dangNhapGoogle: async (duLieu) => {
+    const res = await api.post('/xac-thuc/google', duLieu);
+    return res.data;
+  },
+
   layThongTinCaNhan: async () => {
     const res = await api.get('/nguoi-dung/me');
     return res.data;

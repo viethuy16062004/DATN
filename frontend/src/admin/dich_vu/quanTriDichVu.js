@@ -17,6 +17,11 @@ export const quanTriDichVu = {
     return res.data;
   },
 
+  taoHangLoatNguoiDung: async (danhSach) => {
+    const res = await api.post('/quan-tri/nguoi-dung/hang-loat', danhSach);
+    return res.data;
+  },
+
   doiVaiTro: async (id, vaiTroMoi) => {
     const res = await api.put(`/quan-tri/nguoi-dung/${id}/vai-tro`, { vaiTroMoi });
     return res.data;

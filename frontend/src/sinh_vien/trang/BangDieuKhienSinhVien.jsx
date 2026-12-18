@@ -116,13 +116,13 @@ export const BangDieuKhienSinhVien = () => {
 
   const soTatCa = danhSachBaiTap.length;
   const soDaNop = danhSachBaiTap.filter(b => b.daNop).length;
-  const lopHienThi = danhSachLop.length > 0 ? danhSachLop : duLieuLopChuan;
+  const lopHienThi = danhSachLop;
   const tongTienDo = lopHienThi.length > 0 ? Math.round(lopHienThi.reduce((a, l) => a + l.tienDo, 0) / lopHienThi.length) : 0;
   const circumference = 2 * Math.PI * 34;
 
   const aiInfo = aiKeHoach?.duLieuBoSung || {};
   const diemTbAi = aiInfo.diemTrungBinh ?? null;
-  const danhHieuAi = aiInfo.danhHieuAi || (diemTbAi >= 8.5 ? '🌟 Sinh viên Xuất sắc' : diemTbAi >= 7 ? '🚀 Sinh viên Tiềm năng' : diemTbAi >= 5 ? '🎯 Cần cải thiện' : '⚡ Tăng tốc hoàn thành');
+  const danhHieuAi = aiInfo.danhHieuAi || (diemTbAi == null || soDaNop === 0 ? '🌱 Mới bắt đầu' : diemTbAi >= 8.5 ? '🌟 Sinh viên Xuất sắc' : diemTbAi >= 7 ? '🚀 Sinh viên Tiềm năng' : diemTbAi >= 5 ? '🎯 Cần cải thiện' : '⚡ Tăng tốc hoàn thành');
   const chienLuocChinh = aiInfo.chienLuocChinh || 'Tập trung bám sát mục tiêu học tập, xử lý triệt để nhận xét của giảng viên để đạt điểm tối đa.';
   const khungGioGoiY = aiInfo.khungGioGoiY || [];
   const nhanXetMoiNhat = aiInfo.nhanXetMoiNhat || null;
@@ -248,7 +248,7 @@ export const BangDieuKhienSinhVien = () => {
               <div className="svd-hsb-tags">
                 <span className="svd-hsb-tag">✨ Kế hoạch {soGioMoiNgay}h/ngày</span>
                 <span className="svd-hsb-tag">📚 {lopHienThi.length} Lớp học</span>
-                <span className="svd-hsb-tag">🎯 Điểm TB: {diemTbAi != null ? diemTbAi : '8.2'}/10</span>
+                <span className="svd-hsb-tag">🎯 Điểm TB: {diemTbAi != null ? diemTbAi : '0'}/10</span>
               </div>
             </div>
           </div>

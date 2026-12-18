@@ -61,6 +61,23 @@ export const NhaCungCapXacThuc = ({ children }) => {
     return userInfo;
   };
 
+  const dangNhapGoogle = async ({ accessToken, credential }) => {
+    const res = await xacThucDichVu.dangNhapGoogle({ accessToken, credential });
+    localStorage.setItem('token', res.token);
+    const userInfo = {
+      id: res.id,
+      email: res.email,
+      hoTen: res.hoTen,
+      vaiTro: res.vaiTro,
+      anhDaiDien: res.anhDaiDien,
+      soDienThoai: res.soDienThoai,
+      gioiTinh: res.gioiTinh
+    };
+    localStorage.setItem('nguoiDung', JSON.stringify(userInfo));
+    setNguoiDung(userInfo);
+    return userInfo;
+  };
+
   const dangKy = async (duLieu) => {
     const res = await xacThucDichVu.dangKy(duLieu);
     localStorage.setItem('token', res.token);
@@ -100,6 +117,7 @@ export const NhaCungCapXacThuc = ({ children }) => {
         nguoiDung,
         dangTai,
         dangNhap,
+        dangNhapGoogle,
         dangKy,
         dangXuat,
         capNhatThongTin,

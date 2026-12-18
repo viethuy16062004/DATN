@@ -439,10 +439,10 @@ ${khungGioList.map(ca => `##### 📌 **${ca.gio}** — ${ca.tieuDe}\n- **Nhiệm
     }
   };
 
-  const dtb = tienDoTongQuan?.diemTrungBinh != null ? tienDoTongQuan.diemTrungBinh : 8.2;
-  const tiLe = tienDoTongQuan?.phanTramHoanThanh != null ? Math.round(tienDoTongQuan.phanTramHoanThanh) : 71;
-  const daNop = tienDoTongQuan?.soBaiDaNop != null ? tienDoTongQuan.soBaiDaNop : 5;
-  const tongBt = tienDoTongQuan?.tongSoBaiTap != null ? tienDoTongQuan.tongSoBaiTap : 7;
+  const dtb = tienDoTongQuan?.diemTrungBinh != null ? tienDoTongQuan.diemTrungBinh : 0;
+  const tiLe = tienDoTongQuan?.phanTramHoanThanh != null ? Math.round(tienDoTongQuan.phanTramHoanThanh) : 0;
+  const daNop = tienDoTongQuan?.soBaiDaNop != null ? tienDoTongQuan.soBaiDaNop : 0;
+  const tongBt = tienDoTongQuan?.tongSoBaiTap != null ? tienDoTongQuan.tongSoBaiTap : 0;
   const chuaNop = Math.max(0, tongBt - daNop);
 
   return (
@@ -474,7 +474,7 @@ ${khungGioList.map(ca => `##### 📌 **${ca.gio}** — ${ca.tieuDe}\n- **Nhiệm
               <div className="aitr-sc-ico aitr-sc-amber"><Award size={16} /></div>
               <div>
                 <span className="aitr-sc-lbl">Điểm TB</span>
-                <strong className="aitr-sc-val">{dtb > 0 ? `${dtb}/10` : '8.2/10'}</strong>
+                <strong className="aitr-sc-val">{dtb}/10</strong>
               </div>
             </div>
             <div className="aitr-stat-chip">
@@ -700,7 +700,7 @@ ${khungGioList.map(ca => `##### 📌 **${ca.gio}** — ${ca.tieuDe}\n- **Nhiệm
                 <div className="aitr-abm-ico aitr-sc-amber"><Award size={18} /></div>
                 <div>
                   <span className="aitr-abm-lbl">Điểm trung bình (GV chấm)</span>
-                  <strong className="aitr-abm-val">{dtb > 0 ? `${dtb}/10` : '8.2/10'}</strong>
+                  <strong className="aitr-abm-val">{dtb}/10</strong>
                 </div>
               </div>
 

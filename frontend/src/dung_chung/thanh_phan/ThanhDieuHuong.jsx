@@ -89,7 +89,7 @@ export const ThanhDieuHuong = ({ onOpenModalTaoLop, onOpenModalThamGia }) => {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-14 sm:h-16 w-full items-center justify-between border-b border-slate-200/80 bg-white/95 backdrop-blur-md px-3.5 sm:px-6 select-none shadow-2xs">
+      <header className="fixed top-0 left-0 right-0 z-40 flex h-14 sm:h-16 w-full items-center justify-between border-b border-slate-200/80 bg-white/95 backdrop-blur-md px-3.5 sm:px-6 select-none shadow-2xs">
         {/* Left: Logo */}
         <div className="flex items-center min-w-0">
           <Link to="/" className="flex items-center gap-2 sm:gap-2.5 group min-w-0">

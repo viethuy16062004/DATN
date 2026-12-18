@@ -33,7 +33,7 @@ export const DangNhap = () => {
   const [loiMatKhau, setLoiMatKhau] = useState('');
   const [loiChung, setLoiChung] = useState('');
 
-  const { dangNhap } = dungXacThuc();
+  const { dangNhap, dangNhapGoogle } = dungXacThuc();
   const navigate = useNavigate();
 
   // Validate email format
@@ -99,6 +99,75 @@ export const DangNhap = () => {
     setLoiEmail('');
     setLoiMatKhau('');
     setLoiChung('');
+  };
+
+  const handleDangNhapNhanh = async (demoEmail, demoPass) => {
+    setEmail(demoEmail);
+    setMatKhau(demoPass);
+    setLoiEmail('');
+    setLoiMatKhau('');
+    setLoiChung('');
+    setDangXuLy(true);
+    try {
+      const user = await dangNhap(demoEmail, demoPass);
+      if (user?.vaiTro === 'ADMIN') {
+        navigate('/quan-tri');
+      } else if (user?.vaiTro === 'GIAO_VIEN') {
+        navigate('/giao-vien');
+      } else {
+        navigate('/sinh-vien');
+      }
+    } catch (err) {
+      const thongDiepLoi = err.response?.data?.thongDiep || err.response?.data?.message || 'Không thể đăng nhập bằng tài khoản Google Edu. Vui lòng kiểm tra Backend.';
+      setLoiChung(thongDiepLoi);
+    } finally {
+      setDangXuLy(false);
+    }
+  };
+
+  const handleDangNhapGoogleOAuth = () => {
+    setLoiChung('');
+    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+    if (!clientId) {
+      setLoiChung('Chưa cấu hình VITE_GOOGLE_CLIENT_ID trong frontend/.env để mở trang chọn tài khoản Google.');
+      return;
+    }
+    if (!window.google?.accounts?.oauth2) {
+      setLoiChung('Chưa tải được thư viện Google Identity Services. Vui lòng kiểm tra kết nối mạng và tải lại trang.');
+      return;
+    }
+    setDangXuLy(true);
+    const client = window.google.accounts.oauth2.initTokenClient({
+      client_id: clientId,
+      scope: 'openid email profile',
+      prompt: 'select_account',
+      callback: async (tokenResponse) => {
+        if (tokenResponse?.error || !tokenResponse?.access_token) {
+          setLoiChung('Đăng nhập Google đã bị hủy hoặc không thành công.');
+          setDangXuLy(false);
+          return;
+        }
+        try {
+          const user = await dangNhapGoogle({ accessToken: tokenResponse.access_token });
+          if (user?.vaiTro === 'ADMIN') {
+            navigate('/quan-tri');
+          } else if (user?.vaiTro === 'GIAO_VIEN') {
+            navigate('/giao-vien');
+          } else {
+            navigate('/sinh-vien');
+          }
+        } catch (err) {
+          const msg = err.response?.data?.thongDiep || err.response?.data?.message || 'Không thể xác thực tài khoản Google với máy chủ.';
+          setLoiChung(msg);
+        } finally {
+          setDangXuLy(false);
+        }
+      },
+      error_callback: () => {
+        setDangXuLy(false);
+      }
+    });
+    client.requestAccessToken();
   };
 
   return (
@@ -244,8 +313,9 @@ export const DangNhap = () => {
                 <div className="grid grid-cols-2 gap-2 mb-3">
                   <button
                     type="button"
-                    onClick={() => handleChonTaiKhoanDemo('sinhvien@aiclassroom.edu.vn', '123456')}
-                    className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl border border-slate-200 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition shadow-2xs"
+                    disabled={dangXuLy}
+                    onClick={handleDangNhapGoogleOAuth}
+                    className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl border border-slate-200 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition shadow-2xs disabled:opacity-50 cursor-pointer"
                   >
                     <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24">
                       <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
@@ -258,8 +328,9 @@ export const DangNhap = () => {
 
                   <button
                     type="button"
-                    onClick={() => handleChonTaiKhoanDemo('giaovien@aiclassroom.edu.vn', '123456')}
-                    className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl border border-slate-200 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition shadow-2xs"
+                    disabled={dangXuLy}
+                    onClick={() => handleDangNhapNhanh('giaovien@aiclassroom.edu.vn', '123456')}
+                    className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl border border-slate-200 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition shadow-2xs disabled:opacity-50"
                   >
                     <svg className="w-3 h-3 shrink-0" viewBox="0 0 21 21">
                       <rect x="1" y="1" width="9" height="9" fill="#f25022"/>

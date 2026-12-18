@@ -20,52 +20,15 @@ import {
 } from 'lucide-react';
 import { thongBaoDichVu } from '../dich_vu/thongBaoDichVu';
 import { lopHocDichVu } from '../dich_vu/lopHocDichVu';
+import { dungXacThuc } from '../kho_luu_tru/NguCanhXacThuc';
 import { useNavigate } from 'react-router-dom';
 
-const DULIEU_MAU_THONG_BAO = [
-  {
-    id: 101,
-    tieuDe: 'Bài tập mới: Thiết kế Giao diện React & Tailwind',
-    noiDung: 'Giảng viên đã giao bài tập mới trong lớp Lập Trình Web Nâng Cao. Hạn nộp: 23:59 ngày mai.',
-    loaiThongBao: 'BAI_TAP_MOI',
-    daDoc: false,
-    ngayTao: new Date(Date.now() - 1000 * 60 * 25).toISOString(),
-    lienKet: '/sinh-vien'
-  },
-  {
-    id: 102,
-    tieuDe: 'Kết quả chấm điểm: 9.5 / 10 điểm',
-    noiDung: 'Giảng viên đã chấm bài tập Thuật toán Dijkstra của bạn kèm nhận xét chi tiết.',
-    loaiThongBao: 'CHAM_DIEM',
-    daDoc: false,
-    ngayTao: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
-    lienKet: '/sinh-vien/tien-do'
-  },
-  {
-    id: 103,
-    tieuDe: 'AI gợi ý lộ trình học tập tuần này',
-    noiDung: 'Trợ lý AI vừa phân tích kết quả bài nộp và chuẩn bị 3 câu hỏi ôn tập phù hợp cho bạn.',
-    loaiThongBao: 'AI_GOI_Y',
-    daDoc: true,
-    ngayTao: new Date(Date.now() - 1000 * 60 * 60 * 12).toISOString(),
-    lienKet: '/sinh-vien/ai-tro-ly'
-  },
-  {
-    id: 104,
-    tieuDe: 'Chào mừng bạn đến với AI Classroom!',
-    noiDung: 'Khám phá nền tảng lớp học thông minh tích hợp AI hỗ trợ học tập và giảng dạy.',
-    loaiThongBao: 'HE_THONG',
-    daDoc: true,
-    ngayTao: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
-    lienKet: '/'
-  }
-];
-
 export const BangThongBao = () => {
+  const { nguoiDung } = dungXacThuc();
   const [mo, setMo] = useState(false);
   const [tab, setTab] = useState('tat_ca'); // 'tat_ca' | 'chua_doc'
-  const [danhSach, setDanhSach] = useState(DULIEU_MAU_THONG_BAO);
-  const [soChuaDoc, setSoChuaDoc] = useState(2);
+  const [danhSach, setDanhSach] = useState([]);
+  const [soChuaDoc, setSoChuaDoc] = useState(0);
   const navigate = useNavigate();
 
   // State cho Modal Xem Trước & Xác Nhận Lớp Học
@@ -79,18 +42,22 @@ export const BangThongBao = () => {
         thongBaoDichVu.layDanhSach(),
         thongBaoDichVu.demChuaDoc()
       ]);
-      if (ds && ds.length > 0) {
-        setDanhSach(ds);
-        setSoChuaDoc(countRes?.soLuong ?? 0);
-      }
+      setDanhSach(Array.isArray(ds) ? ds : []);
+      setSoChuaDoc(countRes?.soLuong ?? 0);
     } catch (err) {
-      // Dùng dữ liệu mẫu nếu API chưa có
+      setDanhSach([]);
+      setSoChuaDoc(0);
     }
   };
 
   useEffect(() => {
-    taiThongBao();
-  }, []);
+    if (nguoiDung?.id) {
+      taiThongBao();
+    } else {
+      setDanhSach([]);
+      setSoChuaDoc(0);
+    }
+  }, [nguoiDung?.id]);
 
   const handleMoModalXacNhan = async (tb) => {
     setMo(false);

@@ -22,4 +22,9 @@ public class DieuKhienXacThuc {
     public ResponseEntity<XacThucPhanHoi> dangNhap(@Valid @RequestBody DangNhapYeuCau yeuCau) {
         return ResponseEntity.ok(dichVuXacThuc.dangNhap(yeuCau));
     }
+
+    @PostMapping("/google")
+    public ResponseEntity<XacThucPhanHoi> dangNhapGoogle(@RequestBody java.util.Map<String, String> body) {
+        return ResponseEntity.ok(dichVuXacThuc.dangNhapGoogle(body.get("accessToken"), body.get("credential")));
+    }
 }

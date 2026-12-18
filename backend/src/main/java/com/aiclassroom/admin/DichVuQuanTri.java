@@ -78,6 +78,49 @@ public class DichVuQuanTri {
     }
 
     @Transactional
+    public java.util.Map<String, Object> taoHangLoatNguoiDung(List<TaoNguoiDungYeuCau> danhSach) {
+        List<NguoiDungPhanHoi> daTao = new java.util.ArrayList<>();
+        List<String> boQua = new java.util.ArrayList<>();
+        java.util.Set<String> emailTrongLo = new java.util.HashSet<>();
+
+        if (danhSach != null) {
+            for (TaoNguoiDungYeuCau yc : danhSach) {
+                if (yc == null || yc.getEmail() == null || yc.getEmail().isBlank() || yc.getHoTen() == null || yc.getHoTen().isBlank()) {
+                    continue;
+                }
+                String email = yc.getEmail().trim().toLowerCase();
+                if (!emailTrongLo.add(email)) {
+                    boQua.add(email + " (trùng trong danh sách)");
+                    continue;
+                }
+                if (nguoiDungRepository.existsByEmail(email)) {
+                    boQua.add(email + " (đã tồn tại)");
+                    continue;
+                }
+                String matKhau = (yc.getMatKhau() != null && !yc.getMatKhau().isBlank()) ? yc.getMatKhau().trim() : "123456";
+                VaiTro vaiTro = yc.getVaiTro() != null ? yc.getVaiTro() : VaiTro.SINH_VIEN;
+
+                NguoiDung nd = NguoiDung.builder()
+                        .email(email)
+                        .matKhau(passwordEncoder.encode(matKhau))
+                        .hoTen(yc.getHoTen().trim())
+                        .vaiTro(vaiTro)
+                        .soDienThoai(yc.getSoDienThoai() != null ? yc.getSoDienThoai().trim() : null)
+                        .build();
+                nd = nguoiDungRepository.save(nd);
+                daTao.add(NguoiDungPhanHoi.tuThucThe(nd));
+            }
+        }
+
+        java.util.Map<String, Object> res = new java.util.LinkedHashMap<>();
+        res.put("thanhCong", daTao.size());
+        res.put("soBoQua", boQua.size());
+        res.put("nguoiDungMoi", daTao);
+        res.put("chiTietBoQua", boQua);
+        return res;
+    }
+
+    @Transactional
     public NguoiDungPhanHoi doiVaiTro(Long id, DoiVaiTroYeuCau yeuCau) {
         NguoiDung ndHienTai = tienIchNguoiDung.layNguoiDungHienTai();
         if (ndHienTai.getId().equals(id)) {

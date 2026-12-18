@@ -3,7 +3,7 @@ services:
     name: aiclassroom-ai-gateway
     runtime: docker
     rootDir: ai-gateway
-    branch: nhanh-test
+    branch: main
     plan: free
     autoDeploy: true
     envVars:
@@ -16,7 +16,7 @@ services:
     name: aiclassroom-backend
     runtime: docker
     rootDir: backend
-    branch: nhanh-test
+    branch: main
     plan: free
     autoDeploy: true
     envVars:
@@ -43,7 +43,7 @@ services:
     name: aiclassroom-frontend
     runtime: static
     rootDir: frontend
-    branch: nhanh-test
+    branch: main
     autoDeploy: true
     buildCommand: npm install && npm run build
     staticPublishPath: dist

@@ -35,6 +35,11 @@ public class DieuKhienQuanTri {
         return ResponseEntity.status(HttpStatus.CREATED).body(dichVuQuanTri.taoNguoiDung(yeuCau));
     }
 
+    @PostMapping("/nguoi-dung/hang-loat")
+    public ResponseEntity<java.util.Map<String, Object>> taoHangLoatNguoiDung(@RequestBody List<TaoNguoiDungYeuCau> danhSach) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(dichVuQuanTri.taoHangLoatNguoiDung(danhSach));
+    }
+
     @PutMapping("/nguoi-dung/{id}/vai-tro")
     public ResponseEntity<NguoiDungPhanHoi> doiVaiTro(@PathVariable Long id, @Valid @RequestBody DoiVaiTroYeuCau yeuCau) {
         return ResponseEntity.ok(dichVuQuanTri.doiVaiTro(id, yeuCau));

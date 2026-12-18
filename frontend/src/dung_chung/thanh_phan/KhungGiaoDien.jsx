@@ -24,7 +24,7 @@ export const KhungGiaoDien = () => {
         onOpenModalThamGia={() => setMoModalThamGia(true)}
       />
 
-      <div className="flex flex-1 relative">
+      <div className="flex flex-1 relative pt-14 sm:pt-16">
         {/* 2. Left Sidebar (Desktop only) */}
         <ThanhBen 
           onOpenModalThamGia={() => setMoModalThamGia(true)}
