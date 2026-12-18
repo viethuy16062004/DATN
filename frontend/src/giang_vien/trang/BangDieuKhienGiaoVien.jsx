@@ -79,63 +79,69 @@ export const BangDieuKhienGiaoVien = () => {
 
       // Tổng hợp đề xuất sư phạm thực tế từ toàn bộ các lớp đang giảng dạy
       if (dsLop && dsLop.length > 0) {
-        const choChamTheoBaiTap = {};
+        // 1. Tình hình học tập: Điểm TB, tỷ lệ đạt (>= 5.0) và chưa đạt (< 5.0)
+        const baiDaCham = dsBaiNop.filter((bn) => typeof bn.chamDiem?.diemSo === 'number');
+        const diemTBChung = baiDaCham.length > 0
+          ? (baiDaCham.reduce((s, bn) => s + bn.chamDiem.diemSo, 0) / baiDaCham.length).toFixed(1)
+          : null;
+        const soDat = baiDaCham.filter((bn) => bn.chamDiem.diemSo >= 5).length;
+        const soChuaDat = baiDaCham.length - soDat;
+        const tyLeDat = baiDaCham.length > 0 ? Math.round((soDat / baiDaCham.length) * 100) : 0;
+
+        // 2. Chất lượng lớp học: Lớp tốt nhất, lớp thấp nhất
+        const diemTheoLop = {};
+        baiDaCham.forEach((bn) => {
+          const tenLop = bn.baiTap?.lopHoc?.tenLop;
+          if (!tenLop) return;
+          if (!diemTheoLop[tenLop]) diemTheoLop[tenLop] = [];
+          diemTheoLop[tenLop].push(bn.chamDiem.diemSo);
+        });
+        const xepHangLop = Object.entries(diemTheoLop)
+          .map(([tenLop, ds]) => ({
+            tenLop,
+            tb: Number((ds.reduce((a, b) => a + b, 0) / ds.length).toFixed(1)),
+          }))
+          .sort((a, b) => b.tb - a.tb);
+        const lopTotNhat = xepHangLop[0];
+        const lopThapNhat = xepHangLop.length > 1 ? xepHangLop[xepHangLop.length - 1] : null;
+
+        // 3. Tiến độ học tập & 4. Cảnh báo sinh viên
+        const tongChoCham = dsBaiNop.filter((bn) => bn.trangThai !== 'DA_CHAM').length;
         const baiTapTheoLop = {};
-        const baiNopTheoLop = {};
         dsBaiTap.forEach((bt) => {
           const lopId = bt.lopHoc?.id || bt.lopHocId;
           if (lopId) baiTapTheoLop[lopId] = (baiTapTheoLop[lopId] || 0) + 1;
         });
-        dsBaiNop.forEach((bn) => {
-          const lopId = bn.baiTap?.lopHoc?.id || bn.baiTap?.lopHocId;
-          if (lopId) baiNopTheoLop[lopId] = (baiNopTheoLop[lopId] || 0) + 1;
-          if (bn.trangThai !== 'DA_CHAM') {
-            const tenBt = bn.baiTap?.tieuDe || 'Bài tập';
-            const tenLop = bn.baiTap?.lopHoc?.tenLop || 'Lớp học';
-            const key = `${tenBt} (${tenLop})`;
-            choChamTheoBaiTap[key] = (choChamTheoBaiTap[key] || 0) + 1;
-          }
-        });
-
-        const dsChoCham = Object.entries(choChamTheoBaiTap).sort((a, b) => b[1] - a[1]);
-        const tongChoCham = dsChoCham.reduce((s, [, c]) => s + c, 0);
-        const lopTyLeThap = dsLop
-          .filter((l) => (baiTapTheoLop[l.id] || 0) > 0)
-          .map((l) => {
-            const siSo = l.soLuongSinhVien || l.danhSachThanhVien?.length || 1;
-            const kyVong = siSo * baiTapTheoLop[l.id];
-            const daNop = baiNopTheoLop[l.id] || 0;
-            const tyLe = Math.min(100, Math.round((daNop / kyVong) * 100));
-            return { tenLop: l.tenLop, tyLe };
-          })
-          .filter((x) => x.tyLe < 50)
-          .sort((a, b) => a.tyLe - b.tyLe);
         const lopChuaCoBaiTap = dsLop.filter((l) => !baiTapTheoLop[l.id]).map((l) => l.tenLop);
+        const svDiemThap = new Set(
+          baiDaCham.filter((bn) => bn.chamDiem.diemSo < 5).map((bn) => bn.sinhVien?.id || bn.sinhVienId).filter(Boolean)
+        ).size;
 
-        const goiYThucTe = [];
-        if (tongChoCham > 0) {
-          const chiTiet = dsChoCham.slice(0, 3).map(([ten, sl]) => `${ten}: ${sl} bài`).join('; ');
-          goiYThucTe.push(`Bài tập cần chấm gấp (${tongChoCham} bài chờ): ${chiTiet}${dsChoCham.length > 3 ? ` và ${dsChoCham.length - 3} bài khác` : ''}.`);
-        } else {
-          goiYThucTe.push(`Tất cả ${dsBaiNop.length} bài nộp trên ${dsLop.length} lớp đã được chấm điểm đầy đủ.`);
-        }
+        // Trình bày thành 3 phần ngắn gọn: Tổng quan, Vấn đề cần chú ý, Đề xuất
+        const tongQuanText = diemTBChung !== null
+          ? `Tổng quan: Toàn bộ ${dsLop.length} lớp đạt điểm trung bình ${diemTBChung}/10 (tỷ lệ đạt ${tyLeDat}%).${lopTotNhat ? ` Lớp nổi bật nhất là ${lopTotNhat.tenLop} (${lopTotNhat.tb}/10).` : ''}`
+          : `Tổng quan: Đang quản lý ${dsLop.length} lớp với ${dsBaiTap.length} bài tập và ${dsBaiNop.length} bài nộp (chưa có dữ liệu điểm chấm).`;
 
-        if (lopTyLeThap.length > 0) {
-          const chiTietThap = lopTyLeThap.slice(0, 3).map((x) => `${x.tenLop} (${x.tyLe}%)`).join(', ');
-          goiYThucTe.push(`Lớp có tỷ lệ nộp bài thấp (<50%): ${chiTietThap}${lopTyLeThap.length > 3 ? ` và ${lopTyLeThap.length - 3} lớp khác` : ''}.`);
-        } else {
-          goiYThucTe.push(`Các lớp đã giao bài tập đều đạt tỷ lệ nộp bài từ 50% trở lên.`);
-        }
+        const vanDeParts = [];
+        if (lopThapNhat && lopThapNhat.tb < 6.5) vanDeParts.push(`lớp ${lopThapNhat.tenLop} có điểm TB thấp (${lopThapNhat.tb}/10)`);
+        if (svDiemThap > 0 || soChuaDat > 0) vanDeParts.push(`${svDiemThap || soChuaDat} sinh viên có kết quả dưới 5.0 cần hỗ trợ`);
+        if (tongChoCham > 0) vanDeParts.push(`${tongChoCham} bài nộp đang chờ chấm`);
+        if (lopChuaCoBaiTap.length > 0) vanDeParts.push(`${lopChuaCoBaiTap.length} lớp chưa giao bài tập`);
+        const vanDeText = vanDeParts.length > 0
+          ? `Vấn đề cần chú ý: Hiện có ${vanDeParts.join(', ')}.`
+          : `Vấn đề cần chú ý: Chất lượng giữa các lớp tương đối đồng đều, chưa ghi nhận tồn đọng bài chấm hay sinh viên sa sút.`;
 
-        if (lopChuaCoBaiTap.length > 0) {
-          goiYThucTe.push(`Lớp chưa giao bài tập (${lopChuaCoBaiTap.length} lớp): ${lopChuaCoBaiTap.slice(0, 3).join(', ')}${lopChuaCoBaiTap.length > 3 ? '...' : ''}.`);
-        } else {
-          goiYThucTe.push(`Cả ${dsLop.length} lớp phụ trách đều đã có bài tập (${dsBaiTap.length} bài).`);
-        }
+        const deXuatParts = [];
+        if (tongChoCham > 0) deXuatParts.push(`ưu tiên chấm ${tongChoCham} bài nộp đang chờ bằng AI Semantic Grading`);
+        if (svDiemThap > 0 || soChuaDat > 0) deXuatParts.push(`hỗ trợ ôn tập cho nhóm sinh viên điểm thấp`);
+        if (lopChuaCoBaiTap.length > 0) deXuatParts.push(`giao bài tập bổ sung cho ${lopChuaCoBaiTap.slice(0, 2).join(', ')}`);
+        const deXuatText = deXuatParts.length > 0
+          ? `Đề xuất: Giảng viên nên ${deXuatParts.join(', ')}.`
+          : `Đề xuất: Tiếp tục duy trì tiến độ giảng dạy, theo dõi chuyên cần và cập nhật bài tập định kỳ cho các lớp.`;
 
         setAiBaoCao({
-          tieuDe: `Đề xuất sư phạm tổng hợp (${dsLop.length} lớp học)`,
-          danhSachGoiY: goiYThucTe,
+          tieuDe: `Phân tích tổng quan ${dsLop.length} lớp học`,
+          danhSachGoiY: [tongQuanText, vanDeText, deXuatText],
         });
       }
     } catch (err) {
