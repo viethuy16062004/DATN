@@ -79,74 +79,132 @@ export const BangDieuKhienGiaoVien = () => {
 
       // Tổng hợp đề xuất sư phạm thực tế từ toàn bộ các lớp đang giảng dạy
       if (dsLop && dsLop.length > 0) {
-        // 1. Tình hình học tập: Điểm TB, tỷ lệ đạt (>= 5.0) và chưa đạt (< 5.0)
-        const baiDaCham = dsBaiNop.filter((bn) => typeof bn.chamDiem?.diemSo === 'number');
-        const diemTBChung = baiDaCham.length > 0
-          ? (baiDaCham.reduce((s, bn) => s + bn.chamDiem.diemSo, 0) / baiDaCham.length).toFixed(1)
-          : null;
-        const soDat = baiDaCham.filter((bn) => bn.chamDiem.diemSo >= 5).length;
-        const soChuaDat = baiDaCham.length - soDat;
-        const tyLeDat = baiDaCham.length > 0 ? Math.round((soDat / baiDaCham.length) * 100) : 0;
-
-        // 2. Chất lượng lớp học: Lớp tốt nhất, lớp thấp nhất
-        const diemTheoLop = {};
-        baiDaCham.forEach((bn) => {
-          const tenLop = bn.baiTap?.lopHoc?.tenLop;
-          if (!tenLop) return;
-          if (!diemTheoLop[tenLop]) diemTheoLop[tenLop] = [];
-          diemTheoLop[tenLop].push(bn.chamDiem.diemSo);
-        });
-        const xepHangLop = Object.entries(diemTheoLop)
-          .map(([tenLop, ds]) => ({
-            tenLop,
-            tb: Number((ds.reduce((a, b) => a + b, 0) / ds.length).toFixed(1)),
-          }))
-          .sort((a, b) => b.tb - a.tb);
-        const lopTotNhat = xepHangLop[0];
-        const lopThapNhat = xepHangLop.length > 1 ? xepHangLop[xepHangLop.length - 1] : null;
-
-        // 3. Tiến độ học tập & 4. Cảnh báo sinh viên
-        const tongChoCham = dsBaiNop.filter((bn) => bn.trangThai !== 'DA_CHAM').length;
-        const baiTapTheoLop = {};
-        dsBaiTap.forEach((bt) => {
-          const lopId = bt.lopHoc?.id || bt.lopHocId;
-          if (lopId) baiTapTheoLop[lopId] = (baiTapTheoLop[lopId] || 0) + 1;
-        });
-        const lopChuaCoBaiTap = dsLop.filter((l) => !baiTapTheoLop[l.id]).map((l) => l.tenLop);
-        const svDiemThap = new Set(
-          baiDaCham.filter((bn) => bn.chamDiem.diemSo < 5).map((bn) => bn.sinhVien?.id || bn.sinhVienId).filter(Boolean)
-        ).size;
-
-        // Trình bày thành 3 phần ngắn gọn: Tổng quan, Vấn đề cần chú ý, Đề xuất
-        const tongQuanText = diemTBChung !== null
-          ? `Tổng quan: Toàn bộ ${dsLop.length} lớp đạt điểm trung bình ${diemTBChung}/10 (tỷ lệ đạt ${tyLeDat}%).${lopTotNhat ? ` Lớp nổi bật nhất là ${lopTotNhat.tenLop} (${lopTotNhat.tb}/10).` : ''}`
-          : `Tổng quan: Đang quản lý ${dsLop.length} lớp với ${dsBaiTap.length} bài tập và ${dsBaiNop.length} bài nộp (chưa có dữ liệu điểm chấm).`;
-
-        const vanDeParts = [];
-        if (lopThapNhat && lopThapNhat.tb < 6.5) vanDeParts.push(`lớp ${lopThapNhat.tenLop} có điểm TB thấp (${lopThapNhat.tb}/10)`);
-        if (svDiemThap > 0 || soChuaDat > 0) vanDeParts.push(`${svDiemThap || soChuaDat} sinh viên có kết quả dưới 5.0 cần hỗ trợ`);
-        if (tongChoCham > 0) vanDeParts.push(`${tongChoCham} bài nộp đang chờ chấm`);
-        if (lopChuaCoBaiTap.length > 0) vanDeParts.push(`${lopChuaCoBaiTap.length} lớp chưa giao bài tập`);
-        const vanDeText = vanDeParts.length > 0
-          ? `Vấn đề cần chú ý: Hiện có ${vanDeParts.join(', ')}.`
-          : `Vấn đề cần chú ý: Chất lượng giữa các lớp tương đối đồng đều, chưa ghi nhận tồn đọng bài chấm hay sinh viên sa sút.`;
-
-        const deXuatParts = [];
-        if (tongChoCham > 0) deXuatParts.push(`ưu tiên chấm ${tongChoCham} bài nộp đang chờ bằng AI Semantic Grading`);
-        if (svDiemThap > 0 || soChuaDat > 0) deXuatParts.push(`hỗ trợ ôn tập cho nhóm sinh viên điểm thấp`);
-        if (lopChuaCoBaiTap.length > 0) deXuatParts.push(`giao bài tập bổ sung cho ${lopChuaCoBaiTap.slice(0, 2).join(', ')}`);
-        const deXuatText = deXuatParts.length > 0
-          ? `Đề xuất: Giảng viên nên ${deXuatParts.join(', ')}.`
-          : `Đề xuất: Tiếp tục duy trì tiến độ giảng dạy, theo dõi chuyên cần và cập nhật bài tập định kỳ cho các lớp.`;
-
-        setAiBaoCao({
-          tieuDe: `Phân tích tổng quan ${dsLop.length} lớp học`,
-          danhSachGoiY: [tongQuanText, vanDeText, deXuatText],
-        });
+      chayPhanTichTongQuanAi(dsLop, dsBaiTap, dsBaiNop);
       }
     } catch (err) {
       console.error('Lỗi tải dashboard giáo viên:', err);
       setDangTai(false);
+    }
+  };
+
+  const chayPhanTichTongQuanAi = async (dsLopData, dsBaiTapData, dsBaiNopData) => {
+    if (!dsLopData || dsLopData.length === 0) return;
+
+    // 1. Tình hình học tập: Điểm TB, tỷ lệ đạt (>= 5.0) và chưa đạt (< 5.0)
+    const baiDaCham = dsBaiNopData.filter((bn) => typeof bn.chamDiem?.diemSo === 'number');
+    const diemTBChung = baiDaCham.length > 0
+      ? (baiDaCham.reduce((s, bn) => s + bn.chamDiem.diemSo, 0) / baiDaCham.length).toFixed(1)
+      : null;
+    const soDat = baiDaCham.filter((bn) => bn.chamDiem.diemSo >= 5).length;
+    const soChuaDat = baiDaCham.length - soDat;
+    const tyLeDat = baiDaCham.length > 0 ? Math.round((soDat / baiDaCham.length) * 100) : 0;
+    const tyLeChuaDat = baiDaCham.length > 0 ? 100 - tyLeDat : 0;
+
+    // 2. Chất lượng lớp học: Lớp tốt nhất, lớp thấp nhất, độ chênh lệch
+    const diemTheoLop = {};
+    baiDaCham.forEach((bn) => {
+      const tenLop = bn.baiTap?.lopHoc?.tenLop;
+      if (!tenLop) return;
+      if (!diemTheoLop[tenLop]) diemTheoLop[tenLop] = [];
+      diemTheoLop[tenLop].push(bn.chamDiem.diemSo);
+    });
+    const xepHangLop = Object.entries(diemTheoLop)
+      .map(([tenLop, ds]) => ({
+        tenLop,
+        tb: Number((ds.reduce((a, b) => a + b, 0) / ds.length).toFixed(1)),
+      }))
+      .sort((a, b) => b.tb - a.tb);
+    const lopTotNhat = xepHangLop[0];
+    const lopThapNhat = xepHangLop.length > 1 ? xepHangLop[xepHangLop.length - 1] : null;
+    const chenhLech = lopTotNhat && lopThapNhat ? (lopTotNhat.tb - lopThapNhat.tb).toFixed(1) : '0.0';
+
+    // 3. Tiến độ học tập: Hoàn thành, chưa nộp, nộp trễ, chờ chấm
+    const baiTapTheoLop = {};
+    dsBaiTapData.forEach((bt) => {
+      const lopId = bt.lopHoc?.id || bt.lopHocId;
+      if (lopId) baiTapTheoLop[lopId] = (baiTapTheoLop[lopId] || 0) + 1;
+    });
+    const tongKyVongNop = dsLopData.reduce((sum, l) => {
+      const siSo = l.soLuongSinhVien || l.danhSachThanhVien?.length || 0;
+      return sum + siSo * (baiTapTheoLop[l.id] || 0);
+    }, 0);
+    const soChuaNop = Math.max(0, tongKyVongNop - dsBaiNopData.length);
+    const soNopTre = dsBaiNopData.filter((bn) => {
+      const han = bn.baiTap?.hanNop;
+      const nop = bn.ngayNop || bn.ngayTao;
+      return han && nop && new Date(nop) > new Date(han);
+    }).length;
+    const tongChoCham = dsBaiNopData.filter((bn) => bn.trangThai !== 'DA_CHAM').length;
+
+    // 4. Cảnh báo sinh viên có kết quả thấp (< 5.0)
+    const svDiemThap = new Set(
+      baiDaCham.filter((bn) => bn.chamDiem.diemSo < 5).map((bn) => bn.sinhVien?.id || bn.sinhVienId).filter(Boolean)
+    ).size;
+
+    // Hiển thị ngay bản tóm tắt 3 phần từ số liệu thực
+    const tongQuanMacDinh = diemTBChung !== null
+      ? `Đánh giá tổng quan: Toàn bộ ${dsLopData.length} lớp đạt điểm trung bình ${diemTBChung}/10 (tỷ lệ đạt ${tyLeDat}%, chưa đạt ${tyLeChuaDat}%).${lopTotNhat ? ` Lớp tốt nhất là ${lopTotNhat.tenLop} (${lopTotNhat.tb}/10)` : ''}${lopThapNhat ? `, chênh lệch ${chenhLech} điểm so với ${lopThapNhat.tenLop} (${lopThapNhat.tb}/10).` : '.'}`
+      : `Đánh giá tổng quan: Đang quản lý ${dsLopData.length} lớp với ${dsBaiTapData.length} bài tập và ${dsBaiNopData.length} bài đã nộp.`;
+
+    const vanDeParts = [];
+    if (lopThapNhat && lopThapNhat.tb < 6.5) vanDeParts.push(`lớp ${lopThapNhat.tenLop} điểm TB thấp (${lopThapNhat.tb}/10)`);
+    if (svDiemThap > 0 || soChuaDat > 0) vanDeParts.push(`${svDiemThap || soChuaDat} sinh viên điểm dưới 5.0 cần hỗ trợ`);
+    if (soChuaNop > 0) vanDeParts.push(`${soChuaNop} lượt bài chưa nộp`);
+    if (soNopTre > 0) vanDeParts.push(`${soNopTre} bài nộp trễ`);
+    if (tongChoCham > 0) vanDeParts.push(`${tongChoCham} bài đang chờ chấm`);
+    const vanDeMacDinh = vanDeParts.length > 0
+      ? `Vấn đề cần chú ý: Ghi nhận ${vanDeParts.join(', ')}.`
+      : `Vấn đề cần chú ý: Tiến độ hoàn thành bài tập ổn định, chưa phát sinh tồn đọng hay sinh viên sa sút.`;
+
+    const deXuatParts = [];
+    if (tongChoCham > 0) deXuatParts.push(`ưu tiên chấm ${tongChoCham} bài nộp đang chờ`);
+    if (svDiemThap > 0 || soChuaDat > 0) deXuatParts.push(`hỗ trợ ôn tập cho nhóm sinh viên điểm thấp`);
+    if (soChuaNop > 0 || soNopTre > 0) deXuatParts.push(`nhắc nhở sinh viên hoàn thành đúng hạn`);
+    const deXuatMacDinh = deXuatParts.length > 0
+      ? `Đề xuất: Giảng viên nên ${deXuatParts.join(', ')}.`
+      : `Đề xuất: Tiếp tục duy trì nhịp độ giảng dạy và theo dõi tiến độ các lớp định kỳ.`;
+
+    setAiBaoCao({
+      tieuDe: `Phân tích tổng quan ${dsLopData.length} lớp học`,
+      danhSachGoiY: [tongQuanMacDinh, vanDeMacDinh, deXuatMacDinh],
+    });
+
+    // Gọi Gemini AI phân tích 5 nội dung chính và trình bày thành 3 phần ngắn gọn
+    setDangTaiAi(true);
+    try {
+      const prompt = [
+        `Dựa trên dữ liệu thực tế toàn bộ ${dsLopData.length} lớp học của giảng viên:`,
+        `1. Tình hình học tập: Điểm TB ${diemTBChung ?? 'chưa có'}/10, đạt ${tyLeDat}% (${soDat} bài), chưa đạt ${tyLeChuaDat}% (${soChuaDat} bài).`,
+        `2. Chất lượng lớp học: Lớp tốt nhất ${lopTotNhat ? `${lopTotNhat.tenLop} (${lopTotNhat.tb}/10)` : 'chưa có'}, lớp thấp nhất ${lopThapNhat ? `${lopThapNhat.tenLop} (${lopThapNhat.tb}/10)` : 'chưa có'}, chênh lệch ${chenhLech} điểm.`,
+        `3. Tiến độ học tập: ${dsBaiTapData.length} bài tập đã giao, ${dsBaiNopData.length} bài đã nộp, ước tính ${soChuaNop} lượt chưa nộp, ${soNopTre} bài nộp trễ, ${tongChoCham} bài chờ chấm.`,
+        `4. Cảnh báo sinh viên: ${svDiemThap} sinh viên có kết quả thấp (< 5.0).`,
+        `5. Hãy trả lời đúng 3 dòng ngắn gọn bằng tiếng Việt (không dùng markdown, không đánh số đầu dòng):`,
+        `Đánh giá tổng quan: ...`,
+        `Vấn đề cần chú ý: ...`,
+        `Đề xuất: ...`,
+      ].join('\n');
+
+      const aiRes = await aiDichVu.chat(prompt, 'Phân tích chất lượng giảng dạy tổng quan toàn bộ lớp học');
+      const rawText = aiRes?.traLoi || aiRes?.noiDung || '';
+      if (rawText) {
+        const lines = rawText
+          .split(/\n+/)
+          .map((l) => l.replace(/^[-*\d.)\s]+/, '').replace(/\*\*/g, '').trim())
+          .filter(Boolean);
+        const dg = lines.find((l) => l.toLowerCase().startsWith('đánh giá tổng quan'));
+        const vd = lines.find((l) => l.toLowerCase().startsWith('vấn đề cần chú ý'));
+        const dx = lines.find((l) => l.toLowerCase().startsWith('đề xuất'));
+        if (dg && vd && dx) {
+          setAiBaoCao({
+            tieuDe: `Phân tích tổng quan ${dsLopData.length} lớp học (Gemini AI)`,
+            danhSachGoiY: [dg, vd, dx],
+          });
+        }
+      }
+    } catch (e) {
+      console.warn('Dùng phân tích tổng hợp cục bộ do AI bận:', e);
+    } finally {
+      setDangTaiAi(false);
     }
   };
 
@@ -155,36 +213,7 @@ export const BangDieuKhienGiaoVien = () => {
   }, []);
 
   const handleLamMoiAi = async () => {
-    if (danhSachLop.length === 0) return;
-    setDangTaiAi(true);
-    try {
-      const tongBaiNop = danhSachBaiNop.length;
-      const daCham = danhSachBaiNop.filter((bn) => bn.trangThai === 'DA_CHAM').length;
-      const choCham = tongBaiNop - daCham;
-      const dsDiem = danhSachBaiNop.map((bn) => bn.chamDiem?.diemSo).filter((d) => typeof d === 'number');
-      const diemTB = dsDiem.length > 0 ? (dsDiem.reduce((a, b) => a + b, 0) / dsDiem.length).toFixed(1) : 'Chưa có';
-      const tiLeCham = tongBaiNop > 0 ? Math.round((daCham / tongBaiNop) * 100) : 0;
-
-      setAiBaoCao({
-        tieuDe: `Báo cáo tổng quan toàn bộ ${danhSachLop.length} lớp học đang giảng dạy`,
-        noiDung: [
-          `#### 📈 Tổng Quan Toàn Bộ Hệ Thống Lớp Học`,
-          `- **Tổng số lớp phụ trách**: ${danhSachLop.length} lớp`,
-          `- **Tổng số bài tập đã giao**: ${danhSachBaiTap.length} bài`,
-          `- **Tình hình bài nộp**: ${tongBaiNop} bài nộp (${daCham} đã chấm - ${tiLeCham}%, ${choCham} chờ chấm)`,
-          `- **Điểm trung bình chung**: ${diemTB}${dsDiem.length > 0 ? ' / 10' : ''}`,
-        ].join('\n'),
-        danhSachGoiY: [
-          choCham > 0
-            ? `Ưu tiên chấm ${choCham} bài nộp đang chờ bằng AI Semantic Grading để sinh viên sớm nhận phản hồi.`
-            : 'Tất cả bài nộp hiện tại đã được chấm điểm đầy đủ.',
-          'Theo dõi các lớp có tỉ lệ nộp bài thấp để gửi thông báo nhắc nhở kịp thời.',
-          'Truy cập mục "Xem báo cáo đầy đủ" để phân tích chi tiết từng lớp bằng Gemini AI.',
-        ],
-      });
-    } finally {
-      setDangTaiAi(false);
-    }
+    await chayPhanTichTongQuanAi(danhSachLop, danhSachBaiTap, danhSachBaiNop);
   };
 
   const handleTaoLop = async (e) => {
