@@ -670,7 +670,7 @@ export const ChamDiemBaiNop = () => {
                               <p className="text-xs font-bold text-blue-200 truncate">
                                 {baiTap.tepDinhKem.split('/').pop()}
                               </p>
-                              <p className="text-[10px] text-blue-300/80">Tệp đính kèm theo đề bài của {layDanhXungGiaoVien(nguoiDung)}</p>
+                              <p className="text-[10px] text-blue-300/80">Tệp đính kèm theo đề bài của {layDanhXungGiaoVien(baiTap?.lopHoc?.giaoVien)}</p>
                             </div>
                             <a
                               href={baiTap.tepDinhKem}
