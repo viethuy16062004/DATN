@@ -429,9 +429,49 @@ export const BangDieuKhienGiaoVien = () => {
                   </Link>
                 </div>
 
-                <p className="gvd-ai-summary-text">
-                  {aiBaoCao.noiDung}
-                </p>
+                <div className="gvd-ai-summary-text" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {String(aiBaoCao.noiDung || '')
+                    .replace(/```[\s\S]*?```/g, '')
+                    .split(/\n+|(?=#{2,4}\s)|(?=\s-\s\*\*)/)
+                    .map((line) => line.trim())
+                    .filter(Boolean)
+                    .slice(0, 8)
+                    .map((line, idx) => {
+                      const isHeading = /^#{1,4}\s*/.test(line);
+                      const isBullet = /^[-*]\s+/.test(line);
+                      const clean = line.replace(/^#{1,4}\s*/, '').replace(/^[-*]\s+/, '').replace(/`/g, '');
+                      const parts = clean.split(/(\*\*[^*]+\*\*)/g);
+                      const rendered = parts.map((part, i) =>
+                        part.startsWith('**') && part.endsWith('**') ? (
+                          <strong key={i} style={{ color: '#0f172a', fontWeight: 700 }}>
+                            {part.slice(2, -2)}
+                          </strong>
+                        ) : (
+                          <span key={i}>{part}</span>
+                        )
+                      );
+                      if (isHeading) {
+                        return (
+                          <div key={idx} style={{ fontSize: 13, fontWeight: 700, color: '#1e293b', marginTop: idx === 0 ? 0 : 4 }}>
+                            {rendered}
+                          </div>
+                        );
+                      }
+                      if (isBullet) {
+                        return (
+                          <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, paddingLeft: 4, fontSize: 13, color: '#334155', lineHeight: 1.5 }}>
+                            <span style={{ color: '#3b82f6', fontWeight: 700 }}>•</span>
+                            <div>{rendered}</div>
+                          </div>
+                        );
+                      }
+                      return (
+                        <div key={idx} style={{ fontSize: 13, color: '#334155', lineHeight: 1.5 }}>
+                          {rendered}
+                        </div>
+                      );
+                    })}
+                </div>
 
                 {aiBaoCao.danhSachGoiY && aiBaoCao.danhSachGoiY.length > 0 && (
                   <div className="gvd-ai-suggestions">
