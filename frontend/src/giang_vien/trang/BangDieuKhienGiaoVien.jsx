@@ -178,10 +178,10 @@ export const BangDieuKhienGiaoVien = () => {
         `2. Chất lượng lớp học: Lớp tốt nhất ${lopTotNhat ? `${lopTotNhat.tenLop} (${lopTotNhat.tb}/10)` : 'chưa có'}, lớp thấp nhất ${lopThapNhat ? `${lopThapNhat.tenLop} (${lopThapNhat.tb}/10)` : 'chưa có'}, chênh lệch ${chenhLech} điểm.`,
         `3. Tiến độ học tập: ${dsBaiTapData.length} bài tập đã giao, ${dsBaiNopData.length} bài đã nộp, ước tính ${soChuaNop} lượt chưa nộp, ${soNopTre} bài nộp trễ, ${tongChoCham} bài chờ chấm.`,
         `4. Cảnh báo sinh viên: ${svDiemThap} sinh viên có kết quả thấp (< 5.0).`,
-        `5. Hãy trả lời đúng 3 dòng ngắn gọn bằng tiếng Việt (không dùng markdown, không đánh số đầu dòng):`,
-        `Đánh giá tổng quan: ...`,
-        `Vấn đề cần chú ý: ...`,
-        `Đề xuất: ...`,
+        `5. Dựa vào đúng các số liệu thực tế ở trên, hãy viết đúng 3 dòng nhận xét ngắn gọn bằng tiếng Việt (không dùng markdown, không viết dấu ba chấm, mỗi dòng 1-2 câu đầy đủ thông tin và số liệu):`,
+        `Đánh giá tổng quan: <nhận xét chung về điểm TB, tỷ lệ đạt và lớp tốt nhất/thấp nhất>`,
+        `Vấn đề cần chú ý: <chỉ rõ lớp điểm thấp, số sinh viên cần hỗ trợ và số bài chưa nộp/nộp trễ/chờ chấm>`,
+        `Đề xuất: <việc giảng viên cần ưu tiên thực hiện ngay>`,
       ].join('\n');
 
       const aiRes = await aiDichVu.chat(prompt, 'Phân tích chất lượng giảng dạy tổng quan toàn bộ lớp học');
@@ -191,10 +191,11 @@ export const BangDieuKhienGiaoVien = () => {
           .split(/\n+/)
           .map((l) => l.replace(/^[-*\d.)\s]+/, '').replace(/\*\*/g, '').trim())
           .filter(Boolean);
+        const isValidLine = (s) => Boolean(s && s.length > 30 && !s.includes('...') && !s.includes('<'));
         const dg = lines.find((l) => l.toLowerCase().startsWith('đánh giá tổng quan'));
         const vd = lines.find((l) => l.toLowerCase().startsWith('vấn đề cần chú ý'));
         const dx = lines.find((l) => l.toLowerCase().startsWith('đề xuất'));
-        if (dg && vd && dx) {
+        if (isValidLine(dg) && isValidLine(vd) && isValidLine(dx)) {
           setAiBaoCao({
             tieuDe: `Phân tích tổng quan ${dsLopData.length} lớp học (Gemini AI)`,
             danhSachGoiY: [dg, vd, dx],
